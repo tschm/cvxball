@@ -5,77 +5,84 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com),
 and entries are generated from [Conventional Commits](https://www.conventionalcommits.org).
 
-## [1.0.2] - 2026-06-26
+## [0.2.1] - 2026-12-20
 
-### Maintenance
-- Chore(deps)(deps): bump starlette from 0.52.1 to 1.0.1 (#260)
-- Chore(deps)(deps): bump the github-actions group with 9 updates (#261)
-- Chore(deps)(deps): bump the python-dependencies group with 7 updates (#262)
-- Add Rhiza Claude commands (#263)
-- Chore(deps)(deps): bump the github-actions group with 2 updates
-
-### Other Changes
-- Bump rhiza template ref v0.18.4 → v0.19.5
-- Sync Rhiza template v0.18.4 → v0.19.5
-- Satisfy stricter v0.19.5 gates (ruff ANN, mypy --strict)
-- Change copyright from Jebel Quant Research to cvxgrp (#264)
-- Remove 'templates' section from template.yml (#265)
-- Merge branch 'main' into sync/rhiza-v0.19.5
-- Make API docs build in the isolated zensical env (src-layout)
-- Use `**kwargs: Any` in min_circle_cvx
-- Add property-based and degenerate-input coverage
-- Document solver selection (cvx vs clarabel) in README
-- Merge pull request #271 from cvxgrp/improve/quality-followups
-- Merge pull request #266 from cvxgrp/sync/rhiza-v0.19.5
-- Use cp.multiply to avoid deprecated CVXPY *-as-matmul in min_circle_cvx
-- Merge pull request #272 from cvxgrp/dependabot/github_actions/github-actions-08d4ebc5fb
-- Merge branch 'main' into fix/273-cvxpy-multiply-deprecation
-- Merge pull request #274 from cvxgrp/fix/273-cvxpy-multiply-deprecation
-
-## [1.0.1] - 2026-06-04
+### New Features
+- Add an active-set solver alongside the Clarabel cone program
+- *(experiments)* Add the Fischer-Gärtner-Kutz pivoting method
+- *(solver)* Ship the Fischer-Gärtner-Kutz method as the second solver
+- *(experiments)* Measure what each invariance guard is worth
 
 ### Bug Fixes
+- *(deps)* Update dependency mosek to v11.0.14 (#141)
+- *(deps)* Update dependency mosek to v11.0.16 (#148)
+- Fixing tests
 - *(typecheck)* Suppress ty unresolved-attribute for clarabel extension
+- Allow Python 3.14
+- Declare ci-os-matrix in [tool.rhiza-task] so CI keeps its 3-OS matrix
+- Address the quality findings from /rhiza:quality
+- Close the four remaining quality findings
+- Hold min_circle_active_set to the same standard as the cone solver
+- *(solver)* Keep the active-set method inside the squared exponent range
+- *(deps)* Bump locked packages with known advisories (#70)
+- Exempt matplotlib and scipy from license compliance scan (#73)
 
-### Maintenance
-- Chore(deps)(deps): bump the github-actions group with 4 updates (#234)
-- Chore(deps)(deps): bump the python-dependencies group with 8 updates (#235)
-- *(rhiza)* Sync to v0.10.6 template (#236)
-- *(rhiza)* Add github-tests, github-book, github-marimo bundles
-- *(rhiza)* Restore missing github-* bundle workflows
-- Increase coverage to 100% by testing error paths
-- Chore(deps)(deps): bump github/codeql-action in the github-actions group (#238)
-- Chore(deps)(deps): bump the python-dependencies group with 3 updates (#239)
-- Update via rhiza (#240)
-- Chore(deps)(deps): bump pillow from 12.1.1 to 12.2.0 (#241)
-- Chore(deps)(deps): bump pygments from 2.19.2 to 2.20.0 (#242)
-- Chore(deps)(deps): bump github/codeql-action in the github-actions group (#243)
-- Chore(deps)(deps): bump the python-dependencies group with 3 updates (#244)
-- Sync .github/workflows and .rhiza/tests from cvxrisk (#246)
-- Chore(deps)(deps): bump idna from 3.11 to 3.15 (#247)
-- Chore(deps)(deps): bump pymdown-extensions from 10.21.2 to 10.21.3 (#248)
-- Update rhiza to v0.15.1 (#250)
-- Update rhiza to v0.15.2 (#251)
-- Chore(deps-dev)(deps-dev): bump marimo from 0.23.6 to 0.23.8 in the python-dependencies group (#252)
-- Update rhiza to v0.17.0 (#253)
-- Update rhiza to v0.18.4 (#254)
-- Add pip dependabot entry for .rhiza/requirements
-- Chore(deps)(deps): bump cvxpy-base in the python-dependencies group (#256)
-- Chore(deps)(deps): bump the github-actions group with 8 updates (#255)
-- Chore(deps-dev)(deps-dev): bump the python-dependencies group with 3 updates (#259)
-- Chore(deps)(deps): bump the github-actions group with 9 updates (#258)
+### Documentation
+- Add CLAUDE.md documenting locally-owned vs Rhiza-owned split
+- Drop the superseded rhiza doc copies, fix README fence
+- Add an undergraduate paper on the smallest enclosing ball
+- Add a four-page note alongside the long paper
+- Contrast the method with Welzl's algorithm
+- Implement Welzl's algorithm and benchmark against it
+- Correct the attribution of the method's lineage
+- Add a section contrasting the method with Fischer-Gaertner-Kutz
+- Derive the identity the note's duality argument rests on
+- Point the README header at the Pages site and add badges
+- Move the note into docs/paper and adopt rhiza's paper support
+- Record the paper task and the new managed-file set in CLAUDE.md
+- Drop the long-form paper now that the note carries the material
+- Rename the paper source to seb.tex
+- *(paper)* Compare the active-set and pivoting methods out to d=16000
+- Correct two stale claims in CLAUDE.md
+- *(paper)* Open with the problem, its career as an example, and its history
+- *(paper)* Give the two methods equal standing
+- *(paper)* Name Fischer, Gärtner and Kutz where section 4 introduces itself
+- *(paper)* State Seidel's lemma as it is, not as the stopping test uses it
+- *(paper)* Reframe around the invariance result and cut to six pages
+- *(paper)* Cite the dual-method prior art and position against it
+- *(paper)* Cut to a companion note and price the cone program
+- *(paper)* Drop the subtitle and reclaim the fifth page
+- Correct the note's page count in CLAUDE.md
+- *(paper)* Lead with the contribution, not the disclaimer
 
-### Other Changes
-- Bypass CVXPY: direct Clarabel solver for minimum enclosing ball (#233)
-- Mkdocs
-- Lock file
-- Update mkdocs.yml
-- Update template.yml
-- Bump version 1.0.0 → 1.0.1
-
-## [1.0.0] - 2026-02-24
+### Performance
+- *(solver)* Stop building the discarded d x d factor in the rank test
+- *(experiments)* Implement the FGK dynamic QR with scipy's Givens updates
+- *(solver)* Stop building the discarded d x d factor in the rank test
+- *(experiments)* Maintain the active-set factorisation with scipy too
+- *(solver)* Carry the support's factorisation, and take SciPy as a dependency
 
 ### Dependencies
+- *(deps)* Update pre-commit hook abravalheri/validate-pyproject to v0.24.1 (#131)
+- *(deps)* Update pre-commit hook astral-sh/ruff-pre-commit to v0.11.2 (#132)
+- *(deps)* Lock file maintenance (#134)
+- *(deps)* Update pre-commit hook python-jsonschema/check-jsonschema to v0.32.1 (#136)
+- *(deps)* Update pre-commit hook crate-ci/typos to v1.31.0 (#135)
+- *(deps)* Update pre-commit hook crate-ci/typos to v1.31.1 (#137)
+- *(deps)* Update ghcr.io/astral-sh/uv docker tag to v0.6.12 (#139)
+- *(deps)* Update pre-commit hook astral-sh/ruff-pre-commit to v0.11.3 (#140)
+- *(deps)* Update pre-commit hook astral-sh/ruff-pre-commit to v0.11.4 (#142)
+- *(deps)* Lock file maintenance (#143)
+- *(deps)* Update ghcr.io/astral-sh/uv docker tag to v0.6.13 (#144)
+- *(deps)* Update ghcr.io/astral-sh/uv docker tag to v0.6.14 (#146)
+- *(deps)* Update pre-commit hook astral-sh/ruff-pre-commit to v0.11.5 (#147)
+- *(deps)* Lock file maintenance (#149)
+- *(deps)* Lock file maintenance (#151)
+- *(deps)* Update pre-commit hook python-jsonschema/check-jsonschema to v0.33.0 (#152)
+- *(deps)* Update dependency astral-sh/uv to v0.9.21 (#166)
+- *(deps)* Update ghcr.io/astral-sh/uv docker tag to v0.9.21 (#167)
+- *(deps)* Update pre-commit hook rhysd/actionlint to v1.7.10 (#168)
+- *(deps)* Lock file maintenance (#169)
 - *(deps)* Lock file maintenance (#172)
 - *(deps)* Lock file maintenance (#175)
 - *(deps)* Update dependency mosek to v11.1.2 (#177)
@@ -117,236 +124,167 @@ and entries are generated from [Conventional Commits](https://www.conventionalco
 - *(deps)* Update pre-commit hook astral-sh/uv-pre-commit to v0.10.5 (#222)
 - *(deps)* Update pre-commit hook astral-sh/ruff-pre-commit to v0.15.2 (#221)
 - *(deps)* Update dependency astral-sh/uv to v0.10.5 (#228)
-
-### Maintenance
-- Update via rhiza (#176)
-- Sync with rhiza (#186)
-
-### Other Changes
-- Delete .rhiza.env (#178)
-- Fix CI badge link in README.md
-- Fix path for cvxball in soc.py
-- Delete tests/test_rhiza directory
-- Sync (#201)
-- Update template.yml (#208)
-- Clean up bumpversion configuration (#225)
-- Update template branch to v0.8.3 (#226)
-- Add renovate.json (#227)
-- Bump version 0.1.0 → 1.0.0
-
-## [0.1.0] - 2026-01-02
-
-### Dependencies
-- *(deps)* Update dependency astral-sh/uv to v0.9.21 (#166)
-- *(deps)* Update ghcr.io/astral-sh/uv docker tag to v0.9.21 (#167)
-- *(deps)* Update pre-commit hook rhysd/actionlint to v1.7.10 (#168)
-- *(deps)* Lock file maintenance (#169)
-
-### Maintenance
-- Import rhiza templates
-
-### Other Changes
-- Shorten the notebook
-- Update README
-- Rhiza
-- Rhiza
-- Delete .github/CONFIG.md (#165)
-- Migrate
-- Remove dependabot
-- Convert optional dependencies to dependency groups
-- Sync
-- Update pyproject.toml
-- [WIP] Change structure from cvx/ball/solver to cvxball/solver (#171)
-- Update README.md
-- Add classifiers and license information
-- Fmt
-- Current version
-
-## [0.0.24] - 2025-12-18
-
-### Bug Fixes
-- *(deps)* Update dependency mosek to v11.0.14 (#141)
-- *(deps)* Update dependency mosek to v11.0.16 (#148)
-- Fixing tests
-
-### Dependencies
-- *(deps)* Update pre-commit hook abravalheri/validate-pyproject to v0.24.1 (#131)
-- *(deps)* Update pre-commit hook astral-sh/ruff-pre-commit to v0.11.2 (#132)
-- *(deps)* Lock file maintenance (#134)
-- *(deps)* Update pre-commit hook python-jsonschema/check-jsonschema to v0.32.1 (#136)
-- *(deps)* Update pre-commit hook crate-ci/typos to v1.31.0 (#135)
-- *(deps)* Update pre-commit hook crate-ci/typos to v1.31.1 (#137)
-- *(deps)* Update ghcr.io/astral-sh/uv docker tag to v0.6.12 (#139)
-- *(deps)* Update pre-commit hook astral-sh/ruff-pre-commit to v0.11.3 (#140)
-- *(deps)* Update pre-commit hook astral-sh/ruff-pre-commit to v0.11.4 (#142)
-- *(deps)* Lock file maintenance (#143)
-- *(deps)* Update ghcr.io/astral-sh/uv docker tag to v0.6.13 (#144)
-- *(deps)* Update ghcr.io/astral-sh/uv docker tag to v0.6.14 (#146)
-- *(deps)* Update pre-commit hook astral-sh/ruff-pre-commit to v0.11.5 (#147)
-- *(deps)* Lock file maintenance (#149)
-- *(deps)* Lock file maintenance (#151)
-- *(deps)* Update pre-commit hook python-jsonschema/check-jsonschema to v0.33.0 (#152)
-
-### Maintenance
-- *(config)* Migrate config .github/renovate.json (#150)
-
-### Other Changes
-- Update ghcr.io/astral-sh/uv Docker tag to v0.6.10 (#125)
-- Lock file maintenance (#126)
-- Tschm patch 2 (#128)
-- Update ghcr.io/astral-sh/uv Docker tag to v0.6.11 (#129)
-- Update renovate.json (#130)
-- Update renovate.json (#133)
-- Schedule for ci/cd
-- Update renovate.json
-- Update test_notebooks.py (#154)
-- Update README.md
-- Makebranch (#155)
-- Update __init__.py (#156)
-- Update book.yml (#157)
-- Remove the age job for the book
-- Add GitHub template configuration file (#163)
-- Update template.yml
-- Delete .github/CODE_OF_CONDUCT.md
-- Delete .github/CONTRIBUTING.md
-- Update template repository in template.yml
-- Update template.yml
-- Rhiza
-- Add script header with dependencies (#164)
-- Remove stuff
-- Remove docker
-- Remove book
-- No server
-- Fmt
-- Fmt
-- Dependencies
-- Dependencies
-- Dependencies
-- Remove 3.14
-- Deptry?
-- Fmt
-
-## [0.0.23] - 2025-03-21
-
-### Other Changes
-- Lock file maintenance (#124)
-
-## [0.0.22] - 2025-03-21
-
-### Other Changes
-- Update cvxgrp/.github action to v2.2.7 (#109)
-- Update pre-commit hooks (#110)
-- Lock file maintenance (#111)
-- Update ghcr.io/astral-sh/uv Docker tag to v0.6.6 (#112)
-- Update dependency mosek to v11.0.12 (#113)
-- Lock file maintenance (#114)
-- Lock file maintenance (#115)
-- Update dependency mosek to v11.0.13 (#116)
-- Update ghcr.io/astral-sh/uv Docker tag to v0.6.7 (#117)
-- Update pre-commit hooks (#118)
-- Lock file maintenance (#119)
-- Update ghcr.io/astral-sh/uv Docker tag to v0.6.8 (#120)
-- Update cvxgrp/.github action to v2.2.8 (#121)
-- Update ghcr.io/astral-sh/uv Docker tag to v0.6.9 (#122)
-- Lock file maintenance (#123)
-- Update release.yml
-
-## [0.0.21] - 2025-03-09
-
-### Other Changes
-- Fmt
-- Release of a docker image (#70)
-- No need to explicitly construct flight client (#72)
-- Update README.md (#74)
-- Update cvxgrp/.github action to v2.2.4 (#73)
-- 75 move to marimo (#76)
-- Update Dockerfile
-- Remove jupyter (#78)
-- 79 introduce book (#80)
-- Update README.md (#81)
-- Update ci.yml
-- Update ghcr.io/astral-sh/uv Docker tag to v0.6.2 (#82)
-- Update pre-commit hooks (#83)
-- Lock file maintenance (#84)
-- 85 update client using context (#86)
-- Update docker/dockerfile Docker tag to v1.14 (#89)
-- Lock file maintenance (#90)
-- Support for cloud.google.com (#92)
-- Update numpy-flight (#93)
-- Update cvxgrp/.github action to v2.2.5 (#94)
-- Update pre-commit hooks (#95)
-- Lock file maintenance (#96)
-- Update ghcr.io/astral-sh/uv Docker tag to v0.6.3 (#97)
-- Update dependency mosek to v11.0.9 (#98)
-- Lock file maintenance (#99)
-- Lock file maintenance (#100)
-- Lock file maintenance (#101)
-- Update dependency mosek to v11.0.10 (#102)
-- Update pre-commit hooks (#103)
-- Update ghcr.io/astral-sh/uv Docker tag to v0.6.4 (#104)
-- Update dependency mosek to v11.0.11 (#105)
-- Update ghcr.io/astral-sh/uv Docker tag to v0.6.5 (#106)
-- Lock file maintenance (#107)
-- Using ResultData
-- Update cvxgrp/.github action to v2.2.6 (#108)
-
-## [0.0.20] - 2025-02-18
-
-### Maintenance
-- Build the container in release
-
-## [0.0.19] - 2025-02-18
-
-### Other Changes
-- Update release.yml (#69)
-
-## [0.0.18] - 2025-02-18
-
-### Maintenance
-- Build the container in release
-
-## [0.0.16] - 2025-02-18
-
-### Maintenance
-- Build the container in release
-
-## [0.0.15] - 2025-02-18
-
-### Maintenance
-- Build the container in release
-- Build the container in release
-
-## [0.0.14] - 2025-02-18
-
-### Maintenance
-- Build the container in release
-
-## [0.0.13] - 2025-02-18
+- *(deps)* Update all dependencies to latest
+- *(deps)* Update pillow to 12.3.0
+- *(deps-dev)* Require marimo >=0.23.15
+- *(deps)* Update docker/login-action action to v4.5.1
+- *(deps)* Update dependency astral-sh/uv to v0.11.32
+- *(deps)* Update actions/checkout action to v7
+- *(deps)* Update actions/setup-python action to v7
+- *(deps)* Update astral-sh/setup-uv action to v9
+- *(deps)* Update dependency astral-sh/uv to v0.13.9
+- *(deps)* Update actions/attest-build-provenance action to v4.2.2
+- *(deps)* Update actions/setup-python action to v7.1.0
+- *(deps)* Update actions/upload-artifact action to v7.0.2
+- *(deps)* Update actions/attest action to v4.2.2
+- *(deps)* Update dependency kaleido to v1.5.2
+- *(deps)* Update pypa/gh-action-pypi-publish action to v1.14.3
+- *(deps)* Update actions/download-artifact action to v8.0.2
+- *(deps)* Use rhiza's downstream dependabot config (#66)
 
 ### Maintenance
 - Testing the server
 - Testing
 - Testing
 - Build the container in release
+- Build the container in release
+- Build the container in release
+- Build the container in release
+- Build the container in release
+- Build the container in release
+- Build the container in release
+- *(config)* Migrate config .github/renovate.json (#150)
+- Import rhiza templates
+- Update via rhiza (#176)
+- Sync with rhiza (#186)
+- Chore(deps)(deps): bump the github-actions group with 4 updates (#234)
+- Chore(deps)(deps): bump the python-dependencies group with 8 updates (#235)
+- *(rhiza)* Sync to v0.10.6 template (#236)
+- *(rhiza)* Add github-tests, github-book, github-marimo bundles
+- *(rhiza)* Restore missing github-* bundle workflows
+- Increase coverage to 100% by testing error paths
+- Chore(deps)(deps): bump github/codeql-action in the github-actions group (#238)
+- Chore(deps)(deps): bump the python-dependencies group with 3 updates (#239)
+- Update via rhiza (#240)
+- Chore(deps)(deps): bump pillow from 12.1.1 to 12.2.0 (#241)
+- Chore(deps)(deps): bump pygments from 2.19.2 to 2.20.0 (#242)
+- Chore(deps)(deps): bump github/codeql-action in the github-actions group (#243)
+- Chore(deps)(deps): bump the python-dependencies group with 3 updates (#244)
+- Bump rhiza template to v0.11.0 (#245)
+- Sync .github/workflows and .rhiza/tests from cvxrisk (#246)
+- Chore(deps)(deps): bump idna from 3.11 to 3.15 (#247)
+- Chore(deps)(deps): bump pymdown-extensions from 10.21.2 to 10.21.3 (#248)
+- Bump rhiza template to v0.16.1
+- Bump rhiza template to v0.14.0
+- Update rhiza to v0.15.1 (#250)
+- Update rhiza to v0.15.2 (#251)
+- Chore(deps-dev)(deps-dev): bump marimo from 0.23.6 to 0.23.8 in the python-dependencies group (#252)
+- Bump rhiza to v0.15.3
+- Update rhiza to v0.17.0 (#253)
+- Update rhiza to v0.18.4 (#254)
+- Add pip dependabot entry for .rhiza/requirements
+- Chore(deps)(deps): bump cvxpy-base in the python-dependencies group (#256)
+- Chore(deps)(deps): bump the github-actions group with 8 updates (#255)
+- Chore(deps-dev)(deps-dev): bump the python-dependencies group with 3 updates (#259)
+- Chore(deps)(deps): bump the github-actions group with 9 updates (#258)
+- Chore(deps)(deps): bump starlette from 0.52.1 to 1.0.1 (#260)
+- Chore(deps)(deps): bump the github-actions group with 9 updates (#261)
+- Chore(deps)(deps): bump the python-dependencies group with 7 updates (#262)
+- Add Rhiza Claude commands (#263)
+- Chore(deps)(deps): bump the github-actions group with 2 updates
+- Bump rhiza to v1.0.1
+- Apply rhiza sync v1.0.1
+- Chore(deps-dev)(deps-dev): bump marimo in the python-dependencies group
+- Chore(deps)(deps): bump the github-actions group with 2 updates
+- Extract SOC-program assembly from min_circle_clarabel
+- Chore(deps-dev)(deps-dev): bump the python-dependencies group with 4 updates
+- Bump rhiza to v1.1.3
+- Apply rhiza sync v1.1.3
+- Chore(deps)(deps): bump docker/login-action in the github-actions group
+- Chore(deps)(deps): bump the github-actions group with 14 updates
+- Chore(deps-dev)(deps-dev): bump the python-dependencies group with 3 updates
+- Chore(deps)(deps): bump starlette from 1.0.1 to 1.3.1
+- *(pyproject)* Declare explicit Python version classifiers
+- *(pyproject)* Drop License classifiers in favour of SPDX (PEP 639)
+- [**breaking**] Remove the CVXPY solver, keep direct Clarabel
+- Bump rhiza to v1.7.2
+- Apply rhiza sync v1.7.2
+- Move bumpversion config into pyproject.toml
+- Remove the retired v1.1.3 template layer
+- Exclude .github/CONFIG.md from the rhiza sync
+- Remove .github/CONFIG.md
+- Move the Clarabel route to experiments, making clarabel dev-only
+- Drop the dependency-group entries nothing uses
+- Drop the .github/rulesets and exclude them from the sync
+- Apply rhiza sync for the github-paper bundle
+- Drop the nested helper that broke the docstring gate
+- Take src/cvxball to 100% coverage, and fix the docstring gate
+- Restore the LICENSE file the v1.0.1 sync deleted
+- Bump rhiza to v1.8.0
+- Apply rhiza sync v1.8.0
+- Derive the version from the git tag with hatch-vcs
+- Update rhiza to v1.13.0 (#60)
+- Stop Renovate updating template-owned rhiza workflows (#63)
+- Drop Renovate in favour of Dependabot (#65)
+- Update rhiza to v1.14.0 (#67)
+- Update rhiza to v1.14.1 (#68)
+- Update rhiza to v1.14.2 (#69)
+- Update rhiza to v1.14.3 (#71)
+- Update rhiza to v1.15.0 (#72)
+- Update rhiza to v1.15.1 (#74)
+- Update rhiza to v1.15.2 (#75)
+- Update rhiza to v1.15.3 (#76)
+- Drop support for Python 3.11 (#77)
 
 ### Other Changes
-- Lock file maintenance (#62)
-- 63 bring in server (#64)
-- Simplifying the client
-- Docker is coming (#66)
-- Lean NumpyClient
-- Update ghcr.io/astral-sh/uv Docker tag to v0.6.1 (#68)
-- Using new numpy-client package
-- Update pyproject.toml
-- Bring in numpy-flight-server
-- Bring in numpy-flight-server
-- Remove pyarrow traces
-- Remove pyarrow traces
-- Remove obsolete dependencies
-
-## [0.0.12] - 2025-02-12
-
-### Other Changes
+- Initial commit
+- Add first set of dependencies
+- Add clarabel dependency
+- Add 'make test'
+- Solver with test-case
+- Solver with test-case
+- Ignore clarabel for deptry
+- Update README.md
+- More README
+- More README
+- Remove book and devcontainer
+- Uv lock
+- Update README.md
+- Uv.lock updates
+- Line too long
+- Update Makefile
+- 1 remove env file (#2)
+- Update .pre-commit-config.yaml (#3)
+- Update .pre-commit-config.yaml
+- 4 add an image in readme (#5)
+- Update code fragment in README
+- 6 create badges (#7)
+- Update README.md
+- Update README.md
+- Update README.md (#9)
+- Update pre-commit.yml
+- Update README.md
+- Update Makefile
+- Release removed (#13)
+- 14 experiments with alternative implementations (#15)
+- Install mosek as a dev dependency (#17)
+- Experiment with mosek (#19)
+- Update alter2.py (#20)
+- Update alter1.py (#21)
+- 22 make a jupyter notebook for cvxpy (#23)
+- Bump cvxgrp/.github from 2.0.3 to 2.0.6 (#24)
+- [pre-commit.ci] pre-commit autoupdate (#25)
+- Update .pre-commit-config.yaml (#26)
+- Automated release of tags
+- Automated release of tags
+- Bump cvxgrp/.github from 2.0.6 to 2.0.8 (#27)
+- Update release.yml
+- Release without source?
+- Release without source?
+- [pre-commit.ci] pre-commit autoupdate (#28)
+- Bump cvxgrp/.github from 2.0.8 to 2.0.9 (#29)
+- Bump cvxgrp/.github from 2.0.9 to 2.0.11 (#30)
+- Bump cvxgrp/.github from 2.0.11 to 2.0.12 (#31)
 - Update release.yml
 - Update pre-commit.yml (#32)
 - Introduce renovate, remove dependabot
@@ -387,97 +325,237 @@ and entries are generated from [Conventional Commits](https://www.conventionalco
 - Update pre-commit hook astral-sh/ruff-pre-commit to v0.9.5 (#59)
 - Lock file maintenance (#60)
 - Update dependency mosek to v11.0.8 (#61)
-
-## [0.0.11] - 2025-01-30
-
-### Other Changes
-- Bump cvxgrp/.github from 2.0.11 to 2.0.12 (#31)
-
-## [0.0.10] - 2025-01-29
-
-### Other Changes
-- Bump cvxgrp/.github from 2.0.9 to 2.0.11 (#30)
-
-## [0.0.9] - 2025-01-28
-
-### Other Changes
-- Bump cvxgrp/.github from 2.0.8 to 2.0.9 (#29)
-
-## [0.0.8] - 2025-01-28
-
-### Other Changes
-- [pre-commit.ci] pre-commit autoupdate (#28)
-
-## [0.0.7] - 2025-01-27
-
-### Other Changes
-- Release without source?
-
-## [0.0.6] - 2025-01-27
-
-### Other Changes
-- Release without source?
-
-## [0.0.5] - 2025-01-27
-
-### Other Changes
+- Lock file maintenance (#62)
+- 63 bring in server (#64)
+- Simplifying the client
+- Docker is coming (#66)
+- Lean NumpyClient
+- Update ghcr.io/astral-sh/uv Docker tag to v0.6.1 (#68)
+- Using new numpy-client package
+- Update pyproject.toml
+- Bring in numpy-flight-server
+- Bring in numpy-flight-server
+- Remove pyarrow traces
+- Remove pyarrow traces
+- Remove obsolete dependencies
+- Update release.yml (#69)
+- Fmt
+- Release of a docker image (#70)
+- No need to explicitly construct flight client (#72)
+- Update README.md (#74)
+- Update cvxgrp/.github action to v2.2.4 (#73)
+- 75 move to marimo (#76)
+- Update Dockerfile
+- Remove jupyter (#78)
+- 79 introduce book (#80)
+- Update README.md (#81)
+- Update ci.yml
+- Update ghcr.io/astral-sh/uv Docker tag to v0.6.2 (#82)
+- Update pre-commit hooks (#83)
+- Lock file maintenance (#84)
+- 85 update client using context (#86)
+- Update docker/dockerfile Docker tag to v1.14 (#89)
+- Lock file maintenance (#90)
+- Support for cloud.google.com (#92)
+- Update numpy-flight (#93)
+- Update cvxgrp/.github action to v2.2.5 (#94)
+- Update pre-commit hooks (#95)
+- Lock file maintenance (#96)
+- Update ghcr.io/astral-sh/uv Docker tag to v0.6.3 (#97)
+- Update dependency mosek to v11.0.9 (#98)
+- Lock file maintenance (#99)
+- Lock file maintenance (#100)
+- Lock file maintenance (#101)
+- Update dependency mosek to v11.0.10 (#102)
+- Update pre-commit hooks (#103)
+- Update ghcr.io/astral-sh/uv Docker tag to v0.6.4 (#104)
+- Update dependency mosek to v11.0.11 (#105)
+- Update ghcr.io/astral-sh/uv Docker tag to v0.6.5 (#106)
+- Lock file maintenance (#107)
+- Using ResultData
+- Update cvxgrp/.github action to v2.2.6 (#108)
+- Update cvxgrp/.github action to v2.2.7 (#109)
+- Update pre-commit hooks (#110)
+- Lock file maintenance (#111)
+- Update ghcr.io/astral-sh/uv Docker tag to v0.6.6 (#112)
+- Update dependency mosek to v11.0.12 (#113)
+- Lock file maintenance (#114)
+- Lock file maintenance (#115)
+- Update dependency mosek to v11.0.13 (#116)
+- Update ghcr.io/astral-sh/uv Docker tag to v0.6.7 (#117)
+- Update pre-commit hooks (#118)
+- Lock file maintenance (#119)
+- Update ghcr.io/astral-sh/uv Docker tag to v0.6.8 (#120)
+- Update cvxgrp/.github action to v2.2.8 (#121)
+- Update ghcr.io/astral-sh/uv Docker tag to v0.6.9 (#122)
+- Lock file maintenance (#123)
 - Update release.yml
-
-## [0.0.4] - 2025-01-27
-
-### Other Changes
-- Bump cvxgrp/.github from 2.0.6 to 2.0.8 (#27)
-
-## [0.0.3] - 2025-01-27
-
-### Other Changes
-- Automated release of tags
-
-## [0.0.2] - 2025-01-27
-
-### Other Changes
-- 22 make a jupyter notebook for cvxpy (#23)
-- Bump cvxgrp/.github from 2.0.3 to 2.0.6 (#24)
-- [pre-commit.ci] pre-commit autoupdate (#25)
-- Update .pre-commit-config.yaml (#26)
-- Automated release of tags
-
-## [0.0.1] - 2025-01-20
-
-### Other Changes
-- Initial commit
-- Add first set of dependencies
-- Add clarabel dependency
-- Add 'make test'
-- Solver with test-case
-- Solver with test-case
-- Ignore clarabel for deptry
+- Lock file maintenance (#124)
+- Update ghcr.io/astral-sh/uv Docker tag to v0.6.10 (#125)
+- Lock file maintenance (#126)
+- Tschm patch 2 (#128)
+- Update ghcr.io/astral-sh/uv Docker tag to v0.6.11 (#129)
+- Update renovate.json (#130)
+- Update renovate.json (#133)
+- Schedule for ci/cd
+- Update renovate.json
+- Update test_notebooks.py (#154)
 - Update README.md
-- More README
-- More README
-- Remove book and devcontainer
-- Uv lock
+- Makebranch (#155)
+- Update __init__.py (#156)
+- Update book.yml (#157)
+- Remove the age job for the book
+- Add GitHub template configuration file (#163)
+- Update template.yml
+- Delete .github/CODE_OF_CONDUCT.md
+- Delete .github/CONTRIBUTING.md
+- Update template repository in template.yml
+- Update template.yml
+- Rhiza
+- Add script header with dependencies (#164)
+- Remove stuff
+- Remove docker
+- Remove book
+- No server
+- Fmt
+- Fmt
+- Dependencies
+- Dependencies
+- Dependencies
+- Remove 3.14
+- Deptry?
+- Fmt
+- Shorten the notebook
+- Update README
+- Rhiza
+- Rhiza
+- Delete .github/CONFIG.md (#165)
+- Migrate
+- Remove dependabot
+- Convert optional dependencies to dependency groups
+- Sync
+- Update pyproject.toml
+- [WIP] Change structure from cvx/ball/solver to cvxball/solver (#171)
 - Update README.md
-- Uv.lock updates
-- Line too long
-- Update Makefile
-- 1 remove env file (#2)
-- Update .pre-commit-config.yaml (#3)
-- Update .pre-commit-config.yaml
-- 4 add an image in readme (#5)
-- Update code fragment in README
-- 6 create badges (#7)
+- Add classifiers and license information
+- Fmt
+- Current version
+- Delete .rhiza.env (#178)
+- Fix CI badge link in README.md
+- Fix path for cvxball in soc.py
+- Delete tests/test_rhiza directory
+- Sync (#201)
+- Update template.yml (#208)
+- Clean up bumpversion configuration (#225)
+- Update template branch to v0.8.3 (#226)
+- Add renovate.json (#227)
+- Bump version 0.1.0 → 1.0.0
+- Bypass CVXPY: direct Clarabel solver for minimum enclosing ball (#233)
+- Mkdocs
+- Lock file
+- Update mkdocs.yml
+- Update template.yml
+- Bump version 1.0.0 → 1.0.1
+- Bump rhiza template ref v0.18.4 → v0.19.5
+- Sync Rhiza template v0.18.4 → v0.19.5
+- Satisfy stricter v0.19.5 gates (ruff ANN, mypy --strict)
+- Change copyright from Jebel Quant Research to cvxgrp (#264)
+- Remove 'templates' section from template.yml (#265)
+- Merge branch 'main' into sync/rhiza-v0.19.5
+- Make API docs build in the isolated zensical env (src-layout)
+- Use `**kwargs: Any` in min_circle_cvx
+- Add property-based and degenerate-input coverage
+- Document solver selection (cvx vs clarabel) in README
+- Merge pull request #271 from cvxgrp/improve/quality-followups
+- Merge pull request #266 from cvxgrp/sync/rhiza-v0.19.5
+- Use cp.multiply to avoid deprecated CVXPY *-as-matmul in min_circle_cvx
+- Merge pull request #272 from cvxgrp/dependabot/github_actions/github-actions-08d4ebc5fb
+- Merge branch 'main' into fix/273-cvxpy-multiply-deprecation
+- Merge pull request #274 from cvxgrp/fix/273-cvxpy-multiply-deprecation
+- Bump version 1.0.1 → 1.0.2
+- Merge pull request #277 from cvxgrp/rhiza_v1.0.1
+- Merge pull request #282 from cvxgrp/dependabot/github_actions/github-actions-53eaf04698
+- Merge branch 'main' into dependabot/uv/python-dependencies-2c121c46b4
+- Merge pull request #281 from cvxgrp/dependabot/uv/python-dependencies-2c121c46b4
+- Merge branch 'main' into address-quality-findings
+- Merge pull request #283 from cvxgrp/address-quality-findings
+- Merge pull request #285 from cvxgrp/dependabot/uv/python-dependencies-40af449f63
+- Merge branch 'main' into fix/min-circle-clarabel-complexity
+- Merge branch 'main' into rhiza_v1.1.3
+- Merge pull request #286 from cvxgrp/rhiza_v1.1.3
+- Merge branch 'main' into fix/min-circle-clarabel-complexity
+- Merge pull request #288 from cvxgrp/fix/min-circle-clarabel-complexity
+- Merge pull request #289 from cvxgrp/dependabot/github_actions/github-actions-4dfd9f9ba8
+- Merge pull request #291 from cvxgrp/dependabot/uv/python-dependencies-2e840ff356
+- Merge branch 'main' into dependabot/github_actions/github-actions-42d9c2c06f
+- Merge pull request #290 from cvxgrp/dependabot/github_actions/github-actions-42d9c2c06f
+- Merge pull request #293 from cvxgrp/pillow-12.3
+- Merge branch 'main' into dependabot/uv/starlette-1.3.1
+- Merge pull request #294 from cvxgrp/dependabot/uv/starlette-1.3.1
+- Merge branch 'main' into update-all-deps
+- Merge pull request #297 from cvxgrp/update-all-deps
+- Merge pull request #298 from cvxgrp/marimo-0.23.15
+- Merge pull request #299 from cvxgrp/chore/python-version-classifiers
+- Merge pull request #300 from cvxgrp/chore/python-version-classifiers
+- Merge pull request #302 from cvxgrp/renovate/docker-login-action-4.x
+- Merge pull request #301 from cvxgrp/renovate/astral-sh-uv-0.x
+- Merge pull request #304 from cvxgrp/renovate/actions-checkout-7.x
+- Merge pull request #306 from cvxgrp/renovate/astral-sh-setup-uv-9.x
+- Merge branch 'main' into renovate/actions-setup-python-7.x
+- Merge pull request #305 from cvxgrp/renovate/actions-setup-python-7.x
+- Delete experiments/experiment_mosek.py
+- Merge pull request #1 from tschm/tschm-patch-1
+- Add support for Python 3.14 and update dependencies
+- Merge pull request #2 from tschm/tschm-patch-2
+- Delete experiments/pi.py
+- Merge pull request #4 from tschm/tschm-patch-3
+- Merge pull request #3 from tschm/refactor/drop-cvxpy-solver
+- Merge pull request #5 from tschm/rhiza_v1.7.2_20260902
+- Merge pull request #15 from tschm/fix/quality-findings
+- Delete .rhiza/history
+- Merge pull request #16 from tschm/tschm-patch-4
+- Merge pull request #21 from tschm/chore/exclude-github-config
+- Merge pull request #22 from tschm/fix/remaining-findings
+- Merge branch 'main' into feat/active-set-solver
+- Merge pull request #23 from tschm/feat/active-set-solver
 - Update README.md
-- Update README.md
-- Update README.md (#9)
-- Update pre-commit.yml
-- Update README.md
-- Update Makefile
-- Release removed (#13)
-- 14 experiments with alternative implementations (#15)
-- Install mosek as a dev dependency (#17)
-- Experiment with mosek (#19)
-- Update alter2.py (#20)
-- Update alter1.py (#21)
+- Merge pull request #24 from tschm/tschm-patch-1
+- Merge pull request #27 from tschm/docs/ball-paper
+- Merge pull request #28 from tschm/docs/ball-paper
+- Merge pull request #29 from tschm/docs/ball-paper
+- Merge pull request #30 from tschm/refactor/clarabel-to-experiments
+- Merge pull request #32 from tschm/refactor/clarabel-to-experiments
+- Merge pull request #31 from tschm/docs/fgk-attribution
+- Merge pull request #33 from tschm/docs/fgk-attribution
+- Merge pull request #34 from tschm/docs/readme-badges
+- Merge pull request #36 from tschm/chore/drop-github-rulesets
+- Delete renovate.json
+- Merge pull request #35 from tschm/tschm-patch-2
+- Merge pull request #37 from tschm/docs/paper-latex
+- Merge pull request #38 from tschm/docs/rename-paper-seb
+- Merge pull request #39 from tschm/perf/reduced-svd-rank-test
+- Merge pull request #40 from tschm/docs/rename-paper-seb
+- Merge pull request #41 from tschm/perf/incremental-factorisation
+- Merge pull request #42 from tschm/docs/paper-high-dimension-table
+- Merge pull request #43 from tschm/feat/ship-fgk-solver
+- Merge pull request #44 from tschm/docs/paper-introduction
+- Merge pull request #45 from tschm/docs/paper-introduction
+- Merge pull request #46 from tschm/docs/paper-companion-note
+- Merge pull request #47 from tschm/docs/paper-abstract-reframe
+- Remove Python and Docker dependencies from config
+- Merge pull request #48 from tschm/tschm-patch-1
+- Merge pull request #49 from tschm/fix/restore-license
+- Merge pull request #50 from tschm/rhiza_v1.8.0_20260907
+- Merge pull request #51 from tschm/dynamic-versioning
+- Add renovate.json
+- Merge pull request #52 from tschm/renovate/configure
+- Merge pull request #61 from tschm/renovate/astral-sh-uv-0.x
+- Merge pull request #58 from tschm/renovate/actions-attest-build-provenance-4.x
+- Merge pull request #59 from tschm/renovate/actions-setup-python-7.x
+- Merge pull request #56 from tschm/renovate/actions-upload-artifact-7.x
+- Merge pull request #53 from tschm/renovate/actions-attest-4.x
+- Merge pull request #62 from tschm/renovate/kaleido-1.x
+- Merge pull request #57 from tschm/renovate/pypa-gh-action-pypi-publish-1.x
+- Merge pull request #54 from tschm/renovate/actions-download-artifact-8.x
 
 <!-- generated by git-cliff -->
