@@ -204,6 +204,6 @@ the stability thresholds exist precisely to make a refused `qr_insert`,
 (`test_maintained_face_falls_back_when_an_update_is_refused`,
 `test_fgk_frame_falls_back_when_an_update_is_refused`), which is the idiom to
 follow for the next such path rather than lowering the bar. CI runs
-it on ubuntu, macOS and Windows across Python 3.11–3.14; the OS list comes from
+it on ubuntu, macOS and Windows across Python 3.12–3.14; the OS list comes from
 `ci-os-matrix` in `[tool.rhiza-task]`, without which it would default to
 ubuntu alone.
