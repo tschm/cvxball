@@ -120,9 +120,10 @@ Rhiza (then re-sync).
 - `pyproject.toml` — project metadata, dependencies, and local tool config
   (`[tool.deptry]`, `[tool.rhiza-task]`, `[tool.bumpversion]`).
 - `README.md` and any project-specific documentation.
-- `.github/workflows/release.yml` and `.github/workflows/audit.yml` — the repo's
-  own workflows. Everything else under `.github/workflows/` is synced, so these
-  two are deliberately *not* named `rhiza_*`.
+- `.github/workflows/audit.yml` — the repo's own workflow. Everything else under
+  `.github/workflows/` is synced, so this one is deliberately *not* named
+  `rhiza_*`. Releases go through the synced `rhiza_release.yml`, which skips PyPI
+  because of the `Private :: Do Not Upload` classifier in `pyproject.toml`.
 - `.rhiza/template.yml` — selects the template version (`template-branch`), the
   platform profile (`profiles`) and any extra bundles on top of it (`templates`,
   which is where `github-paper` comes from). This file is *configuration you own*, even
