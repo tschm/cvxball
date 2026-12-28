@@ -36,8 +36,8 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/cvxgrp/cvxball"
-Repository = "https://github.com/cvxgrp/cvxball"
+Homepage = "https://tschm.github.io/cvxball/"
+Repository = "https://github.com/tschm/cvxball"
 
 [dependency-groups]
 dev = [

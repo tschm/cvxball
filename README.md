@@ -17,6 +17,24 @@ We compute the smallest enclosing circle/ball for a set of points.
 
 ![Smallest enclosing circle for $50$ random points](example.png)
 
+## 📦 Installation
+
+`cvxball` is not published on PyPI, so install it from this repository:
+
+```bash
+pip install git+https://github.com/tschm/cvxball
+```
+
+or, in a project managed by [uv](https://docs.astral.sh/uv/):
+
+```bash
+uv add git+https://github.com/tschm/cvxball
+```
+
+It needs Python 3.12 or newer. Append a tag such as `@v0.2.1` to pin a release.
+
+## 🚀 Usage
+
 ```python
 import numpy as np
 from cvxball import min_circle_active_set
@@ -26,6 +44,11 @@ points = np.array([[2.0, 4.0], [0, 0], [2.5, 2.0]])
 
 # compute the smallest enclosing circle
 radius, centre = min_circle_active_set(points)
+print(f"radius {radius:.6f}, centre {centre.round(6)}")
+```
+
+```result
+radius 2.236068, centre [1. 2.]
 ```
 
 ### 🔧 The solvers
@@ -55,6 +78,11 @@ from cvxball import ball_with_counts, min_circle_fgk
 
 radius, centre = min_circle_fgk(points)
 ball = ball_with_counts(points)  # .support, .iterations, .drops, .insertions
+print(f"radius {radius:.6f}, support {sorted(ball.support.tolist())}")
+```
+
+```result
+radius 2.236068, support [0, 1]
 ```
 
 **Which to call.** Either: they agree on the ball and on the support set, and on
