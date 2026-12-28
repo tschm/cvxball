@@ -20,7 +20,7 @@ answer the same question from opposite sides and agree on the answer:
   affinely independent support set. Implements the algorithm of the paper's Fig. 2
   including both pivot rules (`pivot_rule="bland"` for the one Theorem 1 proves
   terminating, `"heuristic"` for the faster one the paper's own code uses) and
-  section 4's dynamic QR: its own `_Frame` carries `Q` and `R` for the edge matrix
+  section 4's dynamic QR: its `_Frame` builds on the shared `_QRFrame`, which carries `Q` and `R` for the edge matrix
   across pivots and repairs them in `O(dr)`, with `dynamic_qr=False` selecting the
   rebuild as the baseline that says what the data structure is worth.
   `ball_with_counts` is its fuller signature, returning the support set and the
@@ -96,7 +96,8 @@ Rhiza (then re-sync).
 ### Locally owned (change these here)
 
 - `src/cvxball/` — the library source: `solver.py` (the active-set method),
-  `_frame.py` (its maintained factorisation), `fischer_gaertner_kutz.py` (the
+  `_frame.py` (the maintained factorisation both solvers share, as `_QRFrame`),
+  `_cloud.py` (input handling neither solver owns), `fischer_gaertner_kutz.py` (the
   pivoting method, which moved here from `experiments/` when it became a shipped
   solver) and `__init__.py` (the public surface: both solvers plus
   `ball_with_counts` and `Ball`).
@@ -201,12 +202,11 @@ Template drift is caught by the `check-managed-files` pre-commit hook instead.
 
 The project test suite covers `src/cvxball/` at 100%, statements and branches
 both, well above the 90% gate. Holding that costs something worth knowing: the
-last lines to fall were the rebuild-on-refusal paths in both factorisations —
-`_frame.py`'s and the pivoting solver's `_Frame` — and no input reaches them, since
+last lines to fall were the rebuild-on-refusal paths in the shared factorisation,
+`_QRFrame` in `_frame.py`, and ordinary input rarely reaches them, since
 the stability thresholds exist precisely to make a refused `qr_insert`,
 `qr_delete` or `qr_update` rare. They are reached by patching the routine to raise
-(`test_maintained_face_falls_back_when_an_update_is_refused`,
-`test_fgk_frame_falls_back_when_an_update_is_refused`), which is the idiom to
+(`test_frame_falls_back_when_an_update_is_refused`), which is the idiom to
 follow for the next such path rather than lowering the bar. CI runs
 it on ubuntu, macOS and Windows across Python 3.12–3.15; the OS list comes from
 `ci-os-matrix` in `[tool.rhiza-task]`, without which it would default to

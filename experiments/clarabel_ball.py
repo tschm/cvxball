@@ -16,7 +16,7 @@ canonicalises it on the way: :func:`build_soc_program` assembles Clarabel's
 reference -- it is the cone program itself, not a modelling layer's opinion of
 it.
 
-Input validation is imported from :mod:`cvxball.solver` rather than repeated, so
+Input validation is imported from :mod:`cvxball._cloud` rather than repeated, so
 that the two routes reject exactly the same inputs with exactly the same
 messages; the tests that parametrise over both would otherwise be comparing
 error strings as well as answers.
@@ -28,7 +28,7 @@ import clarabel
 import numpy as np
 import scipy.sparse as sp
 
-from cvxball.solver import _validate
+from cvxball._cloud import _validate
 
 
 def build_soc_program(

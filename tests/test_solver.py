@@ -331,46 +331,6 @@ def test_fgk_frame_refactorises_back_to_a_single_point() -> None:
     assert frame.coefficients(points[0]) == pytest.approx(np.ones(1))
 
 
-@pytest.mark.parametrize(
-    ("routine", "error", "act"),
-    [
-        ("qr_insert", np.linalg.LinAlgError, lambda frame: frame.insert(4)),
-        ("qr_delete", np.linalg.LinAlgError, lambda frame: frame.remove(2)),
-        ("qr_update", ValueError, lambda frame: frame.remove(0)),
-    ],
-    ids=["insert", "delete", "reorigin"],
-)
-def test_fgk_frame_falls_back_when_an_update_is_refused(routine, error, act) -> None:
-    """A refused update is met by rebuilding, and the rebuild is counted.
-
-    scipy's updates decline what an economic ``QR`` cannot represent -- a column
-    already in the span, or a shape its rank-one update will not take. The
-    stability threshold makes that rare rather than impossible, so each of the
-    three update sites has a rebuild behind it. Forcing the refusal is the only
-    way to reach them deliberately; that the counters move is the point, because
-    a fallback that stopped being rare would mean the data structure had stopped
-    paying.
-    """
-
-    def refuse(*_args, **_kwargs):
-        """Stand in for the SciPy update, declining every repair."""
-        raise error("refused")
-
-    rng = np.random.default_rng(11)
-    points = rng.normal(size=(6, 5))
-    frame = fgk_module._Frame(points, 0, dynamic=True)
-    for index in (1, 2, 3):
-        frame.insert(index)
-
-    with patch.object(fgk_module, routine, refuse):
-        act(frame)
-
-    assert frame.fallbacks == 1
-    assert frame.rebuilds == 1
-    face = points[frame.support]
-    np.testing.assert_allclose(frame.basis @ frame._r, (face[1:] - face[0]).T, atol=1e-12)
-
-
 def test_fgk_frame_drops_the_origin_of_a_two_point_support() -> None:
     """Re-origining a support of two leaves the survivor with no edges at all.
 
@@ -663,23 +623,25 @@ def test_maintained_face_duplicate_point_is_rebuilt() -> None:
     assert frame.null_space().shape[1] > 0
 
 
+@pytest.mark.parametrize("frame_type", [frame_module._MaintainedFace, fgk_module._Frame], ids=["active_set", "fgk"])
 @pytest.mark.parametrize(
     ("routine", "error", "act"),
     [
+        ("qr_insert", np.linalg.LinAlgError, lambda frame: frame.insert(4)),
         ("qr_delete", np.linalg.LinAlgError, lambda frame: frame.remove(2)),
         ("qr_update", ValueError, lambda frame: frame.remove(0)),
     ],
-    ids=["delete", "reorigin"],
+    ids=["insert", "delete", "reorigin"],
 )
-def test_maintained_face_falls_back_when_an_update_is_refused(routine, error, act) -> None:
+def test_frame_falls_back_when_an_update_is_refused(frame_type, routine, error, act) -> None:
     """A refused repair is met by rebuilding, and the rebuild is counted.
 
-    The insert side of this is reached by ordinary input -- a dependent column is
-    what ``test_maintained_face_rebuilds_on_a_dependent_insert`` drives -- but the
-    two removal sites are not, since a support the solver is willing to drop from
-    is one SciPy is willing to update. Forcing the refusal is the only way to
-    reach them deliberately, and the counter moving is the point: a fallback that
-    stopped being rare would mean the data structure had stopped paying.
+    SciPy's updates decline what an economic ``QR`` cannot represent -- a column
+    already in the span, or a shape its rank-one update will not take. Ordinary
+    input rarely gets there, so each of the three update sites has a rebuild behind
+    it that forcing the refusal is the only way to reach deliberately. The counter
+    moving is the point: a fallback that stopped being rare would mean the data
+    structure had stopped paying.
     """
 
     def refuse(*_args, **_kwargs):
@@ -688,7 +650,7 @@ def test_maintained_face_falls_back_when_an_update_is_refused(routine, error, ac
 
     rng = np.random.default_rng(12)
     points = rng.normal(size=(8, 6))
-    frame = frame_module._MaintainedFace(points, 0)
+    frame = frame_type(points, 0)
     for index in (1, 2, 3):
         frame.insert(index)
 
@@ -696,6 +658,7 @@ def test_maintained_face_falls_back_when_an_update_is_refused(routine, error, ac
         act(frame)
 
     assert frame.fallbacks == 1
+    assert frame.rebuilds == 1
     face = points[frame.support]
     np.testing.assert_allclose(frame._q @ frame._r, (face[1:] - face[0]).T, atol=1e-12)
     gram = frame._q.T @ frame._q
