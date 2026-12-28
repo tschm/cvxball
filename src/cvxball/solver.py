@@ -7,7 +7,7 @@ solve, and it terminates at an exact vertex of the dual feasible set rather than
 at an interior-point tolerance.
 
 It is the default of the two solvers this package ships, being the faster on
-every cloud measured and the one that returns a checkable dual;
+every cloud measured and exact wherever the answer is representable;
 :mod:`cvxball.fischer_gaertner_kutz` is the other, and reaches the same answer
 from the primal-feasible side.  NumPy carries the method; SciPy
 carries the factorisation of its support at large `d`, through the compiled

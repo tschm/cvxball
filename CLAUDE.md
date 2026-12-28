@@ -28,8 +28,9 @@ answer the same question from opposite sides and agree on the answer:
 
 The active-set method is the default because it is the faster of the two on every
 cloud measured (Table 2 of the note: within a factor of 1.1 to 1.6 from `d = 1000`
-to `d = 16000`) and because its weights are a certificate the caller can check in
-one pass. Both are public: `from cvxball import min_circle_active_set,
+to `d = 16000`) and because it solves afresh for the centre of its final support, so
+representable answers are bit-exact. Its dual weights stay internal: it returns
+only `(radius, center)`. Both are public: `from cvxball import min_circle_active_set,
 min_circle_fgk, ball_with_counts`. Both are held to the same expectations in
 `tests/test_solver.py`, whose shared cases are parametrised over the solvers.
 

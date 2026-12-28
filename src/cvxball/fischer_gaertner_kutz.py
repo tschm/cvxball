@@ -16,8 +16,8 @@ of termination, and the pivot rule that makes it hold under degeneracy.
 on Gaussian clouds from ``d = 1000`` to ``d = 16000`` they are within a factor of
 1.1 to 1.6 in time (``experiments/bench_seb.py``). The active-set
 method is the default because it is the faster of the two on every row measured
-and returns the dual weights, which are a certificate the caller can check in one
-pass. Call this one when a *feasible* ball matters before convergence -- its
+and solves afresh for the centre of its final support, so a representable answer
+comes back bit-for-bit. Call this one when a *feasible* ball matters before convergence -- its
 iterates enclose the cloud and its radius falls monotonically, where the
 active-set radius rises to the answer from below and its ball encloses nothing
 until the last iteration -- or when the support set and pivot counts of
