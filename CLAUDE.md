@@ -130,7 +130,7 @@ Rhiza (then re-sync).
 
 ### Rhiza-owned (do not edit in place — change upstream and re-sync)
 
-Exactly the 26 paths in `.rhiza/template.lock`'s `files:` block — read that,
+Exactly the paths in `.rhiza/template.lock`'s `files:` block — read that,
 don't infer from a directory name. The notable ones:
 
 - `.github/workflows/rhiza_*.yml` — CI, release, CodeQL, scorecard, benchmark,
