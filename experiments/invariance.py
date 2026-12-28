@@ -18,15 +18,15 @@ from __future__ import annotations
 
 import numpy as np
 
+from cvxball._cloud import _validate
+from cvxball._frame import _MaintainedFace
 from cvxball.solver import (
     _DROP_TOL,
     _FEAS_NOISE,
     _FEAS_RTOL,
     _MAX_ITER_PER_POINT,
-    _MaintainedFace,
     _RebuiltFace,
     _shrink,
-    _validate,
 )
 
 _EPS = float(np.finfo(np.float64).eps)

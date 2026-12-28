@@ -75,9 +75,8 @@ updates -- ``qr_insert``, ``qr_delete``, ``qr_update`` -- as compiled
 LAPACK-backed routines. Written as a Python loop the Givens sweeps would lose to a
 single vectorised ``numpy.linalg.qr``, and a measurement of this method against
 the shipped one would then be a measurement of the interpreter. Those three
-routines are already why SciPy is a dependency of this package, for
-:mod:`cvxball._frame`, so this module adds no import that ``import cvxball`` did
-not already pull in.
+updates live in :class:`cvxball._frame._QRFrame`, which both solvers build on, so
+this module adds only the projection and the coefficients the pivoting needs.
 
 Both of the paper's pivot rules are here, selected by ``pivot_rule``:
 
@@ -104,18 +103,10 @@ centre in ``conv(T)`` is at most 1/2).
 from typing import Literal, NamedTuple
 
 import numpy as np
+from scipy.linalg import solve_triangular
 
-# The three update routines are re-exported from a Cython extension, so the type
-# stubs do not declare them on `scipy.linalg` even though they are there at run
-# time -- the same suppression `cvxball._frame` needs, for the same three names.
-from scipy.linalg import (
-    qr_delete,  # ty: ignore[unresolved-import]
-    qr_insert,  # ty: ignore[unresolved-import]
-    qr_update,  # ty: ignore[unresolved-import]
-    solve_triangular,
-)
-
-from cvxball.solver import _validate
+from cvxball._cloud import _validate
+from cvxball._frame import _QRFrame
 
 # How far a point must sit from aff(T), relative to the cloud's extent, before it
 # may enter the support. This is the paper's stability threshold (section 4): it
@@ -161,10 +152,11 @@ class Ball(NamedTuple):
     insertions: int
 
 
-class _Frame:
-    """The support set, and the economic ``QR`` of its edge matrix, kept in step.
+class _Frame(_QRFrame):
+    """The support set ``T``, and the questions the pivoting method asks of it.
 
-    This is section 4 of the paper: rather than refactorise the edge matrix
+    The factorisation and its updates are :class:`cvxball._frame._QRFrame`, which is
+    section 4 of the paper: rather than refactorise the edge matrix
     ``A = [q_1 - q_0, ..., q_r - q_0]`` from scratch at every pivot, carry ``Q``
     and ``R`` and repair them as one point enters or leaves. Rebuilding costs
     ``O(d r^2)``; each repair costs ``O(d r)``, and with ``r`` in the hundreds at
@@ -192,141 +184,10 @@ class _Frame:
     what the two are measured against each other with.
     """
 
-    def __init__(self, points: np.ndarray, origin: int, dynamic: bool) -> None:
-        """Start from the one-point support ``{origin}``, whose edge matrix is empty.
-
-        Args:
-            points: The ``(n, d)`` cloud, in centred coordinates.
-            origin: Index of the single point the support starts as.
-            dynamic: Maintain ``Q`` and ``R`` across changes, rather than
-                refactorising after each one.
-        """
-        self._points = points
-        self._dynamic = dynamic
-        self.support = [origin]
-        self.rebuilds = 0
-        # Updates that could not be applied and were refactorised instead. The
-        # stability threshold makes a dependent insert rare but does not make it
-        # impossible: it bounds the entering point's distance from aff(T) from
-        # below, which is a weaker statement than scipy's condition-number test.
-        self.fallbacks = 0
-        self._q: np.ndarray = np.zeros((points.shape[1], 0))
-        self._r: np.ndarray = np.zeros((0, 0))
-
-    @property
-    def origin(self) -> np.ndarray:
-        """Return ``q_0``, the point every edge is measured from."""
-        point: np.ndarray = self._points[self.support[0]]
-        return point
-
     @property
     def basis(self) -> np.ndarray:
         """Return ``Q``: orthonormal columns spanning the direction space of ``aff(T)``."""
         return self._q
-
-    def _refactorise(self) -> None:
-        """Rebuild ``Q`` and ``R`` from the current support, from scratch."""
-        self.rebuilds += 1
-        face = self._points[self.support]
-        edges = (face[1:] - face[0]).T
-        if edges.shape[1] == 0:
-            self._q = np.zeros((edges.shape[0], 0))
-            self._r = np.zeros((0, 0))
-        else:
-            self._q, self._r = np.linalg.qr(edges)
-
-    def _economise(self) -> None:
-        """Trim ``Q`` and ``R`` back to the economic shape after an update.
-
-        scipy's updates leave ``Q`` as wide as it was, so deleting a column from a
-        square factorisation returns ``Q`` of shape ``(d, d)`` beside an ``R`` of
-        shape ``(d, r-1)`` -- no longer the economic pair. Both consumers break on
-        that, and one of them breaks *silently*: with ``Q`` square, ``Q Q'`` is the
-        identity, so the projection onto ``aff(T)`` would come back as the point
-        itself and the walk direction would collapse to zero, reading as "already
-        on the hull" at every subsequent pivot.
-
-        ``R`` is upper triangular, so its surplus rows are zero and the surplus
-        columns of ``Q`` multiply nothing: dropping them leaves ``QR = A`` exactly.
-        """
-        columns = len(self.support) - 1
-        if self._q.shape[1] != columns or self._r.shape != (columns, columns):
-            self._q = self._q[:, :columns]
-            self._r = self._r[:columns, :columns]
-
-    def insert(self, index: int) -> None:
-        """Take ``points[index]`` into the support, appending one edge column.
-
-        Args:
-            index: Index into the cloud of the entering point.
-        """
-        column = self._points[index] - self.origin
-        self.support.append(index)
-        if not self._dynamic:
-            self._refactorise()
-        elif self._r.shape[0] == 0:
-            # The first edge: its economic QR is just the normalised column, and
-            # scipy has no zero-column factorisation to insert into.
-            length = float(np.linalg.norm(column))
-            self._q = (column / length)[:, None]
-            self._r = np.array([[length]])
-        else:
-            try:
-                self._q, self._r = qr_insert(self._q, self._r, column, self._r.shape[1], which="col")
-            except np.linalg.LinAlgError:
-                # The column is already in the span of Q, so no economic
-                # factorisation can hold it. Rebuilding always can: numpy's QR
-                # accepts a rank-deficient matrix and simply returns a singular R.
-                self.fallbacks += 1
-                self._refactorise()
-            else:
-                self._economise()
-
-    def remove(self, position: int) -> None:
-        """Drop the support point at ``position``, repairing the factorisation.
-
-        Args:
-            position: Index *within the support list*, not into the cloud.
-                Position 0 is the origin, and takes the re-origining path.
-        """
-        if not self._dynamic:
-            del self.support[position]
-            self._refactorise()
-            return
-
-        if position > 0:
-            # An ordinary column, sitting at position - 1 of the edge matrix.
-            del self.support[position]
-            try:
-                self._q, self._r = qr_delete(self._q, self._r, position - 1, which="col")
-            except np.linalg.LinAlgError:
-                self.fallbacks += 1
-                self._refactorise()
-            else:
-                self._economise()
-            return
-
-        # The origin leaves, so q_1 is promoted and every edge is re-measured from
-        # it. Deleting a_1's column leaves [a_2, ..., a_r]; the rank-one update
-        # then turns those into [a_2 - a_1, ..., a_r - a_1].
-        first_edge = self._points[self.support[1]] - self.origin
-        remaining = self._r.shape[0] - 1
-        if remaining == 0:
-            self._q = np.zeros((self._points.shape[1], 0))
-            self._r = np.zeros((0, 0))
-            del self.support[0]
-        else:
-            del self.support[0]
-            try:
-                self._q, self._r = qr_delete(self._q, self._r, 0, which="col")
-                self._q = self._q[:, :remaining]
-                self._r = self._r[:remaining, :remaining]
-                self._q, self._r = qr_update(self._q, self._r, -first_edge, np.ones(remaining))
-            except (np.linalg.LinAlgError, ValueError):
-                self.fallbacks += 1
-                self._refactorise()
-            else:
-                self._economise()
 
     def admits(self, index: int) -> bool:
         """Report whether ``points[index]`` can join the support safely.
@@ -491,7 +352,7 @@ def ball_with_counts(
 
     Raises:
         ValueError: If ``points`` is not a finite, non-empty ``(n, d)`` array (see
-            :func:`cvxball.solver._validate`), if ``pivot_rule`` is not one of the
+            :func:`cvxball._cloud._validate`), if ``pivot_rule`` is not one of the
             two rules, or if the iteration limit is reached -- which, termination
             being a theorem, means numerical trouble rather than a hard instance.
     """
@@ -527,7 +388,7 @@ def ball_with_counts(
     # S farthest from it -- which is what makes B(c, T) enclose S to begin with.
     centre = pts[0].copy()
     offsets = pts - centre
-    frame = _Frame(pts, int(np.argmax(np.einsum("ij,ij->i", offsets, offsets))), dynamic_qr)
+    frame = _Frame(pts, int(np.argmax(np.einsum("ij,ij->i", offsets, offsets))), dynamic=dynamic_qr)
     support = frame.support
     # Whether c is known to lie in aff(T). It is not, initially: c is one point of
     # the cloud and aff(T) is a different one. It becomes true exactly when a walk

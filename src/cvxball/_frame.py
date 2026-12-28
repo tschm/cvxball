@@ -1,5 +1,9 @@
 """A support set whose factorisation is carried across iterations, not rebuilt.
 
+Both solvers build on :class:`_QRFrame`, which owns the factorisation and its
+updates; what follows is written for the active-set method, whose
+:class:`_MaintainedFace` is the more demanding of the two.
+
 :func:`cvxball.min_circle_active_set` changes its support by one point per
 iteration, and every iteration needs two things from it: whether the support is
 affinely independent, and where the circumcentre of its face lies. Recomputing
@@ -52,28 +56,45 @@ from scipy.linalg import (
 _EPS = float(np.finfo(np.float64).eps)
 
 
-class _MaintainedFace:
-    """The support set, and the economic ``QR`` of its edge matrix, kept in step.
+class _QRFrame:
+    """A support set, and the economic ``QR`` of its edge matrix, kept in step.
 
-    Three updates cover every move the solver makes. A point joining the support
+    What the two solvers have in common: each holds a set of points, changes it by
+    one per iteration, and reads everything else off the factorisation of the edges
+    ``q_j - q_0``. What they ask of it differs, and lives in the subclasses --
+    :class:`_MaintainedFace` here, and ``_Frame`` in
+    :mod:`cvxball.fischer_gaertner_kutz`.
+
+    Three updates cover every move either solver makes. A point joining the support
     appends a column, a point other than the origin leaving deletes one, and the
     origin leaving has no column of its own -- every column being measured *from*
     it -- so ``q_1`` is promoted and the remaining edges ``a_j - a_1`` come from a
     deletion plus a rank-one update.
     """
 
-    def __init__(self, points: np.ndarray, seed: int) -> None:
+    def __init__(self, points: np.ndarray, seed: int, dynamic: bool = True) -> None:
         """Start from the one-point support ``{seed}``, whose edge matrix is empty.
 
         Args:
             points: The ``(n, d)`` cloud, already centred and scaled.
             seed: Index of the point the support starts as.
+            dynamic: Repair ``Q`` and ``R`` across changes, rather than
+                refactorising after each one.
         """
         self._points = points
+        self._dynamic = dynamic
         self.support: list[int] = [seed]
+        # Every refactorisation, and those among them forced by a refused update.
+        self.rebuilds = 0
         self.fallbacks = 0
         self._q: np.ndarray = np.zeros((points.shape[1], 0))
         self._r: np.ndarray = np.zeros((0, 0))
+
+    @property
+    def origin(self) -> np.ndarray:
+        """Return ``q_0``, the point every edge is measured from."""
+        point: np.ndarray = self._points[self.support[0]]
+        return point
 
     @property
     def face(self) -> np.ndarray:
@@ -81,7 +102,8 @@ class _MaintainedFace:
         return self._points[self.support]
 
     def _refactorise(self) -> None:
-        """Rebuild ``Q`` and ``R`` from the current support."""
+        """Rebuild ``Q`` and ``R`` from the current support, from scratch."""
+        self.rebuilds += 1
         face = self.face
         edges = (face[1:] - face[0]).T
         if edges.shape[1] == 0:
@@ -90,15 +112,24 @@ class _MaintainedFace:
         else:
             self._q, self._r = np.linalg.qr(edges)
 
+    def _fall_back(self) -> None:
+        """Answer an update SciPy refused by rebuilding, and count it."""
+        self.fallbacks += 1
+        self._refactorise()
+
     def _economise(self) -> None:
         """Trim ``Q`` and ``R`` back to the economic shape after an update.
 
         SciPy's updates leave ``Q`` as wide as it was, so deleting a column from a
         square factorisation returns a ``(d, d)`` ``Q`` beside a rectangular
         ``R``. Left alone that breaks the triangular solve loudly and the
-        projection silently -- with ``Q`` square, ``Q Q'`` is the identity.
+        projection silently -- with ``Q`` square, ``Q Q'`` is the identity, so
+        every point would project onto itself and the walk of the pivoting method
+        would read as already on the hull.
+
         ``R`` is upper triangular, so the surplus is zero and dropping it leaves
-        ``QR = D'`` exactly.
+        ``QR = D'`` exactly. It stays rectangular only when a dependent support
+        has outgrown the space, which the active-set method permits.
         """
         columns = len(self.support) - 1
         rows = min(self._points.shape[1], columns)
@@ -107,69 +138,95 @@ class _MaintainedFace:
             self._r = self._r[:rows, :columns]
 
     def insert(self, index: int) -> None:
-        """Take ``points[index]`` into the support.
+        """Take ``points[index]`` into the support, appending one edge column.
 
         Args:
             index: Index into the cloud of the entering point.
         """
-        column = self._points[index] - self.face[0]
+        column = self._points[index] - self.origin
         self.support.append(index)
-        if self._r.shape[0] == 0:
-            length = float(np.linalg.norm(column))
-            if length == 0.0:
-                self._refactorise()
-                return
-            self._q = (column / length)[:, None]
-            self._r = np.array([[length]])
-            return
-        try:
-            self._q, self._r = qr_insert(self._q, self._r, column, self._r.shape[1], which="col")
-        except np.linalg.LinAlgError:
-            # The entering point lies in the affine hull of the support, so the
-            # new column is already in the span of Q and no economic
-            # factorisation can hold it. Rebuilding always can, and the singular
-            # R that comes back is exactly what `null_space` needs to see.
-            self.fallbacks += 1
+        if not self._dynamic:
             self._refactorise()
+        elif self._r.shape[0] == 0:
+            self._insert_first(column)
         else:
-            self._economise()
+            try:
+                self._q, self._r = qr_insert(self._q, self._r, column, self._r.shape[1], which="col")
+            except np.linalg.LinAlgError:
+                # The entering point lies in the affine hull of the support, so the
+                # new column is already in the span of Q and no economic
+                # factorisation can hold it. Rebuilding always can: numpy's QR
+                # accepts a rank-deficient matrix and returns a singular R, which is
+                # exactly what `_MaintainedFace.null_space` needs to see.
+                self._fall_back()
+            else:
+                self._economise()
 
-    def remove(self, position: int) -> None:
-        """Drop the support point at ``position``.
+    def _insert_first(self, column: np.ndarray) -> None:
+        """Factorise the first edge, which SciPy has no zero-column pair to insert into.
 
         Args:
-            position: Index within the support list. Position 0 is the origin,
-                which takes the re-origining path.
+            column: The edge. Its economic ``QR`` is just the normalised column,
+                unless it is a duplicate of the origin and has no direction at all.
         """
-        if position > 0:
+        length = float(np.linalg.norm(column))
+        if length == 0.0:
+            self._refactorise()
+            return
+        self._q = (column / length)[:, None]
+        self._r = np.array([[length]])
+
+    def remove(self, position: int) -> None:
+        """Drop the support point at ``position``, repairing the factorisation.
+
+        Args:
+            position: Index *within the support list*, not into the cloud.
+                Position 0 is the origin, and takes the re-origining path.
+        """
+        if not self._dynamic:
+            del self.support[position]
+            self._refactorise()
+        elif position == 0:
+            self._remove_origin()
+        else:
+            # An ordinary column, sitting at position - 1 of the edge matrix.
             del self.support[position]
             try:
                 self._q, self._r = qr_delete(self._q, self._r, position - 1, which="col")
             except np.linalg.LinAlgError:
-                self.fallbacks += 1
-                self._refactorise()
+                self._fall_back()
             else:
                 self._economise()
-            return
 
-        first_edge = self._points[self.support[1]] - self.face[0]
+    def _remove_origin(self) -> None:
+        """Drop ``q_0``, promoting ``q_1`` and re-measuring every edge from it.
+
+        Deleting the column of ``a_1`` leaves ``[a_2, ..., a_r]``; the rank-one
+        update then turns those into ``[a_2 - a_1, ..., a_r - a_1]``.
+        """
+        first_edge = self._points[self.support[1]] - self.origin
         remaining = len(self.support) - 2
         del self.support[0]
-        if remaining <= 0:
+        if remaining == 0:
             self._q = np.zeros((self._points.shape[1], 0))
             self._r = np.zeros((0, 0))
             return
         try:
             self._q, self._r = qr_delete(self._q, self._r, 0, which="col")
-            rows = min(self._points.shape[1], remaining)
-            self._q = self._q[:, :rows]
-            self._r = self._r[:rows, :remaining]
+            self._economise()
             self._q, self._r = qr_update(self._q, self._r, -first_edge, np.ones(remaining))
         except (np.linalg.LinAlgError, ValueError):
-            self.fallbacks += 1
-            self._refactorise()
+            self._fall_back()
         else:
             self._economise()
+
+
+class _MaintainedFace(_QRFrame):
+    """The active-set method's support: a :class:`_QRFrame` that may be dependent.
+
+    Adds the two questions that method asks every iteration, both answered from
+    ``R`` alone.
+    """
 
     def null_space(self) -> np.ndarray:
         """Find weight directions that reshuffle the support without moving the centre.
