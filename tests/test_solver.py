@@ -34,6 +34,11 @@ from experiments.clarabel_ball import min_circle_clarabel
 SOLVERS = [min_circle_clarabel, min_circle_active_set, min_circle_fgk]
 SOLVER_IDS = ["clarabel", "active_set", "fgk"]
 
+# The two the package ships, which also promise scale- and origin-invariance. The
+# cone program does not: it hands the coordinates to Clarabel as they come.
+SHIPPED = [min_circle_active_set, min_circle_fgk]
+SHIPPED_IDS = ["active_set", "fgk"]
+
 # Bounded, finite coordinates keep the conic programs well-conditioned.
 _coords = st.floats(min_value=-100.0, max_value=100.0, allow_nan=False, allow_infinity=False, width=64)
 
@@ -937,7 +942,8 @@ def test_active_set_stall_guard(monkeypatch) -> None:
         min_circle_active_set(np.array([[0.0, 0.0], [1.0, 2.0], [3.0, 1.0]]))
 
 
-def test_active_set_handles_tiny_scales() -> None:
+@pytest.mark.parametrize("solver", SHIPPED, ids=SHIPPED_IDS)
+def test_solver_handles_tiny_scales(solver) -> None:
     """Clouds many orders of magnitude below 1 are solved on their own scale.
 
     A rank test that stacks a row of ones onto the coordinates would call these two
@@ -946,20 +952,22 @@ def test_active_set_handles_tiny_scales() -> None:
     """
     for scale in (1e-7, 1e-30, 1e-55):
         points = np.array([[scale], [0.0]])
-        radius, center = min_circle_active_set(points)
+        radius, center = solver(points)
         assert radius == pytest.approx(scale / 2, rel=1e-12)
         assert center == pytest.approx([scale / 2], rel=1e-12)
 
 
-def test_active_set_handles_huge_scales() -> None:
+@pytest.mark.parametrize("solver", SHIPPED, ids=SHIPPED_IDS)
+def test_solver_handles_huge_scales(solver) -> None:
     """The same cloud scaled up stays exact, so no tolerance is hard-wired to 1."""
     points = np.array([[0.0, 0.0], [6e12, 8e12], [1e12, 1e12]])
-    radius, center = min_circle_active_set(points)
+    radius, center = solver(points)
     assert radius == pytest.approx(5e12, rel=1e-12)
     assert center == pytest.approx([3e12, 4e12], rel=1e-12)
 
 
-def test_active_set_survives_squaring_the_exponent_range() -> None:
+@pytest.mark.parametrize("solver", SHIPPED, ids=SHIPPED_IDS)
+def test_solver_survives_squaring_the_exponent_range(solver) -> None:
     """Extreme but ordinary magnitudes stay solvable, because the method squares.
 
     A double reaches to ~1e308, so a *squared* quantity reaches only ~1e154. This
@@ -970,19 +978,23 @@ def test_active_set_survives_squaring_the_exponent_range() -> None:
     `IndexError` from an emptied support set, and a cloud of extent 1e+160
     saturated to a silently reported `radius == 0` -- the worse of the two.
 
-    Both ends are checked here, well past where the failures used to start, and
-    the answer is exact at every one: the normalisation is a power of two.
+    The pivoting method had the same gap and showed it more quietly: no crash, just
+    a radius of zero below ~1e-170 and an infinite one above ~1e+155.
+
+    Both ends are checked here, well past where the failures used to start. The
+    normalisation is a power of two, so it costs no accuracy at any of them.
     """
     base = np.array([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]])
     for exponent in (-300, -200, -160, -155, -50, 0, 50, 155, 160, 200, 300):
         points = base * 10.0**exponent
-        radius, center = min_circle_active_set(points)
+        radius, center = solver(points)
 
         assert radius == pytest.approx(2**0.5 / 2 * 10.0**exponent, rel=1e-12)
         assert center == pytest.approx([0.5 * 10.0**exponent] * 2, rel=1e-12)
 
 
-def test_active_set_solves_the_subnormal_gram_regression() -> None:
+@pytest.mark.parametrize("solver", SHIPPED, ids=SHIPPED_IDS)
+def test_solver_solves_the_subnormal_gram_regression(solver) -> None:
     """The cloud Hypothesis found: a 1-D pair whose squared extent is subnormal.
 
     ``6.8e-156`` squares to ``4.7e-311``, a subnormal, and the circumcentre solve
@@ -990,7 +1002,7 @@ def test_active_set_solves_the_subnormal_gram_regression() -> None:
     support emptied, and the next iteration indexed row 0 of an empty face.
     """
     points = np.array([[6.82355645e-156], [0.0]])
-    radius, center = min_circle_active_set(points)
+    radius, center = solver(points)
 
     assert radius == pytest.approx(6.82355645e-156 / 2, rel=1e-12)
     assert center == pytest.approx([6.82355645e-156 / 2], rel=1e-12)
@@ -1015,7 +1027,8 @@ def test_active_set_normalisation_preserves_bit_exactness() -> None:
         assert (center == np.ldexp(0.5, exponent)).all()
 
 
-def test_active_set_far_from_origin() -> None:
+@pytest.mark.parametrize("solver", SHIPPED, ids=SHIPPED_IDS)
+def test_solver_is_accurate_far_from_origin(solver) -> None:
     """A small cloud sitting far from the origin is solved on its own extent.
 
     The rounding floor of a squared distance measured against an arbitrary origin is
@@ -1026,7 +1039,7 @@ def test_active_set_far_from_origin() -> None:
     """
     offset = np.array([1e8, -3e8])
     points = offset + np.array([[0.0, 0.0], [6.0, 8.0], [1.0, 1.0]])
-    radius, center = min_circle_active_set(points)
+    radius, center = solver(points)
 
     assert radius == pytest.approx(5.0, rel=1e-9)
     # The centre is only recoverable to the resolution of the inputs themselves,
