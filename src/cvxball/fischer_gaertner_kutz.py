@@ -105,7 +105,7 @@ from typing import Literal, NamedTuple
 import numpy as np
 from scipy.linalg import solve_triangular
 
-from cvxball._cloud import _validate
+from cvxball._cloud import _normalise, _validate
 from cvxball._frame import _QRFrame
 
 # How far a point must sit from aff(T), relative to the cloud's extent, before it
@@ -236,6 +236,18 @@ class _Frame(_QRFrame):
         step: np.ndarray = self._q @ (self._q.T @ offset) - offset
         return step
 
+    def radius(self, centre: np.ndarray, exponent: int) -> float:
+        """Return the radius of ``B(centre, T)`` in the caller's units.
+
+        Args:
+            centre: The current centre, in normalised coordinates.
+            exponent: The power of two the cloud was scaled down by.
+
+        Returns:
+            The distance from ``centre`` to the farthest support point.
+        """
+        return float(np.ldexp(np.linalg.norm(self.face - centre, axis=1).max(), exponent))
+
     def coefficients(self, centre: np.ndarray) -> np.ndarray:
         """Express ``centre`` as an affine combination of the support.
 
@@ -329,6 +341,77 @@ def _entering_point(
     return int(tied[np.argmax(np.einsum("ij,ij->i", residuals, residuals))])
 
 
+def _trace(verbose: bool, message: str) -> None:
+    """Print one line of progress, if asked to.
+
+    Args:
+        verbose: Whether to print at all.
+        message: The line.
+    """
+    if verbose:
+        print(message)
+
+
+def _nearest_stopper(
+    pts: np.ndarray,
+    centre: np.ndarray,
+    direction: np.ndarray,
+    margin: float,
+    frame: _Frame,
+    pivot_rule: PivotRule,
+) -> tuple[int | None, float]:
+    """Find how far the centre can walk, and which point stops it there.
+
+    Args:
+        pts: The ``(n, d)`` cloud, in normalised coordinates.
+        centre: The current centre.
+        direction: The step from ``centre`` to the circumcentre of the support.
+        margin: How far from ``aff(T)`` a point must sit before it may enter.
+        frame: The current support and its factorisation.
+        pivot_rule: Which rule breaks ties, as in :func:`_entering_point`.
+
+    Returns:
+        The index of the entering point and the fraction of ``direction`` to walk,
+        or ``(None, 1.0)`` when nothing stops the walk short of the circumcentre.
+    """
+    direction_sq = float(direction @ direction)
+    offsets = pts - centre
+    squared = np.einsum("ij,ij->i", offsets, offsets)
+    radius_sq = float(squared[frame.support].max())
+
+    # Lemma 4: p can stop the walk only if <p - c, e> < <e, e>, i.e. only if
+    # this denominator is positive. Requiring it to clear `margin * ||e||`
+    # rather than zero is the stability threshold, and it is exactly the
+    # right test: e is orthogonal to aff(T), so denom / ||e|| is p's distance
+    # from aff(T) measured along e, and thus a lower bound on its full
+    # distance from aff(T). Clearing the margin here therefore certifies that
+    # T stays affinely independent when p joins it -- and the points it
+    # excludes have a near-zero denominator, hence an enormous stopping
+    # fraction, so they were never going to be the minimiser anyway.
+    denominator = direction_sq - offsets @ direction
+    stoppers = denominator > margin * np.sqrt(direction_sq)
+    stoppers[frame.support] = False
+
+    fractions = np.full(len(pts), np.inf)
+    np.divide(
+        np.maximum(radius_sq - squared, 0.0),
+        2.0 * denominator,
+        out=fractions,
+        where=stoppers,
+    )
+
+    # Walk to the nearest stopper the support can actually take. A candidate
+    # that fails `admits` is numerically inside aff(T): taking it would break
+    # the affine independence Fig. 2's invariant rests on, so it is passed
+    # over and the next-nearest considered. Usually the first one is fine.
+    while (shortest := float(fractions.min())) < 1.0:
+        entering = _entering_point(fractions, shortest, pts, frame, pivot_rule)
+        if frame.admits(entering):
+            return entering, shortest
+        fractions[entering] = np.inf
+    return None, 1.0
+
+
 def ball_with_counts(
     points: np.ndarray,
     pivot_rule: PivotRule = "heuristic",
@@ -362,25 +445,12 @@ def ball_with_counts(
     pts = _validate(points)
     n = pts.shape[0]
 
-    # Recentre, so that every tolerance below is governed by the extent of the
-    # cloud rather than by its distance from an arbitrary origin, and difference
-    # before squaring for the same reason the shipped solver does.
-    shift = pts.mean(axis=0)
-    pts = pts - shift
-    largest = float(np.abs(pts).max())
-    if largest == 0.0:
+    # Centred coordinates of unit extent, so that every tolerance below is governed
+    # by the shape of the cloud alone. Both are undone on the way out.
+    pts, shift, exponent = _normalise(pts)
+    if not pts.any():
         # Every point is the same point; the ball is that point, radius zero.
-        return Ball(0.0, shift.copy(), np.zeros(1, dtype=np.intp), 0, 0, 0)
-
-    # Then bring the extent to order one, again as the shipped solver does. Every
-    # distance below is squared, which halves the usable exponent range: without
-    # this a cloud of extent 1e-170 reports a radius of zero and one of extent
-    # 1e+155 an infinite one, neither of them raising. A power of two makes the
-    # rescaling exact, so it moves no bits of the answer, and the largest
-    # coordinate is measured rather than a norm because a norm would already have
-    # squared.
-    exponent = int(np.frexp(largest)[1])
-    pts = np.ldexp(pts, -exponent)
+        return Ball(0.0, shift, np.zeros(1, dtype=np.intp), 0, 0, 0)
     extent = float(np.sqrt(np.einsum("ij,ij->i", pts, pts).max()))
     margin = _AFF_RTOL * extent
 
@@ -403,13 +473,11 @@ def ball_with_counts(
             if leaving is None:
                 # c is in conv(T): by Lemma 1 this ball is SEB(S).
                 # Undo the exact power-of-two normalisation, then the shift.
-                radius = float(np.ldexp(np.linalg.norm(pts[support] - centre, axis=1).max(), exponent))
-                if verbose:
-                    print(f"[{iteration:4d}] optimal   support={len(support):3d} radius={radius:.12g}")
+                radius = frame.radius(centre, exponent)
+                _trace(verbose, f"[{iteration:4d}] optimal   support={len(support):3d} radius={radius:.12g}")
                 centre = np.ldexp(centre, exponent) + shift
                 return Ball(radius, centre, np.array(support, dtype=np.intp), iteration, drops, insertions)
-            if verbose:
-                print(f"[{iteration:4d}] drop      support={len(support):3d} point={support[leaving]}")
+            _trace(verbose, f"[{iteration:4d}] drop      support={len(support):3d} point={support[leaving]}")
             frame.remove(leaving)
             drops += 1
             on_hull = False
@@ -418,64 +486,25 @@ def ball_with_counts(
         # --- Walking phase ---------------------------------------------------
         # cc(T) is the orthogonal projection of c onto aff(T), by Lemma 3(i).
         direction = frame.direction_to_circumcentre(centre)
-        direction_sq = float(direction @ direction)
-        if np.sqrt(direction_sq) <= margin:
+        if np.sqrt(float(direction @ direction)) <= margin:
             # Already on the hull -- reached whenever the support has grown to
             # d + 1 points, whose affine hull is the whole space.
             on_hull = True
             continue
 
-        offsets = pts - centre
-        squared = np.einsum("ij,ij->i", offsets, offsets)
-        radius_sq = float(squared[support].max())
-
-        # Lemma 4: p can stop the walk only if <p - c, e> < <e, e>, i.e. only if
-        # this denominator is positive. Requiring it to clear `margin * ||e||`
-        # rather than zero is the stability threshold, and it is exactly the
-        # right test: e is orthogonal to aff(T), so denom / ||e|| is p's distance
-        # from aff(T) measured along e, and thus a lower bound on its full
-        # distance from aff(T). Clearing the margin here therefore certifies that
-        # T stays affinely independent when p joins it -- and the points it
-        # excludes have a near-zero denominator, hence an enormous stopping
-        # fraction, so they were never going to be the minimiser anyway.
-        denominator = direction_sq - offsets @ direction
-        stoppers = denominator > margin * np.sqrt(direction_sq)
-        stoppers[support] = False
-
-        fractions = np.full(n, np.inf)
-        np.divide(
-            np.maximum(radius_sq - squared, 0.0),
-            2.0 * denominator,
-            out=fractions,
-            where=stoppers,
-        )
-        # Walk to the nearest stopper the support can actually take. A candidate
-        # that fails `admits` is numerically inside aff(T): taking it would break
-        # the affine independence Fig. 2's invariant rests on, so it is passed
-        # over and the next-nearest considered. Usually the first one is fine.
-        while True:
-            shortest = float(fractions.min())
-            if shortest >= 1.0:
-                # Nothing stops the walk: the centre reaches cc(T) and lands on the hull.
-                centre = centre + direction
-                on_hull = True
-                if verbose:
-                    radius = float(np.ldexp(np.linalg.norm(pts[support] - centre, axis=1).max(), exponent))
-                    print(f"[{iteration:4d}] arrive    support={len(support):3d} radius={radius:.12g}")
-                break
-
-            entering = _entering_point(fractions, shortest, pts, frame, pivot_rule)
-            if not frame.admits(entering):
-                fractions[entering] = np.inf
-                continue
-
-            centre = centre + shortest * direction
+        entering, fraction = _nearest_stopper(pts, centre, direction, margin, frame, pivot_rule)
+        centre = centre + fraction * direction
+        if entering is None:
+            # Nothing stops the walk: the centre reaches cc(T) and lands on the hull.
+            on_hull = True
+            phase, note = "arrive", ""
+        else:
             frame.insert(entering)
             insertions += 1
-            if verbose:
-                radius = float(np.ldexp(np.linalg.norm(pts[support] - centre, axis=1).max(), exponent))
-                print(f"[{iteration:4d}] insert    support={len(support):3d} radius={radius:.12g} step={shortest:.6g}")
-            break
+            phase, note = "insert", f" step={fraction:.6g}"
+        if verbose:
+            radius = frame.radius(centre, exponent)
+            print(f"[{iteration:4d}] {phase}    support={len(support):3d} radius={radius:.12g}{note}")
 
     raise ValueError(f"pivoting method did not converge in {limit} iterations")  # noqa: TRY003
 
