@@ -92,8 +92,9 @@ Both of the paper's pivot rules are here, selected by ``pivot_rule``:
   robust to roundoff.
 
 Like the shipped solver, and unlike the paper's fixed epsilon, this is written to
-be scale- and origin-invariant: the cloud is recentred on its mean before the
-first iteration, and the one tolerance carrying units -- the margin a point must
+be scale- and origin-invariant: the cloud is recentred on its mean and rescaled by
+an exact power of two before the first iteration, so that squaring a coordinate can
+neither underflow nor overflow, and the one tolerance carrying units -- the margin a point must
 clear from ``aff(T)`` before it is allowed into the support, the paper's stability
 threshold -- is sized off the cloud's extent. The coefficient tolerance needs no
 such treatment, being dimensionless and bounded by Lemma 2 (every coefficient of a
@@ -505,10 +506,21 @@ def ball_with_counts(
     # before squaring for the same reason the shipped solver does.
     shift = pts.mean(axis=0)
     pts = pts - shift
-    extent = float(np.sqrt(np.einsum("ij,ij->i", pts, pts).max()))
-    if extent == 0.0:
+    largest = float(np.abs(pts).max())
+    if largest == 0.0:
         # Every point is the same point; the ball is that point, radius zero.
         return Ball(0.0, shift.copy(), np.zeros(1, dtype=np.intp), 0, 0, 0)
+
+    # Then bring the extent to order one, again as the shipped solver does. Every
+    # distance below is squared, which halves the usable exponent range: without
+    # this a cloud of extent 1e-170 reports a radius of zero and one of extent
+    # 1e+155 an infinite one, neither of them raising. A power of two makes the
+    # rescaling exact, so it moves no bits of the answer, and the largest
+    # coordinate is measured rather than a norm because a norm would already have
+    # squared.
+    exponent = int(np.frexp(largest)[1])
+    pts = np.ldexp(pts, -exponent)
+    extent = float(np.sqrt(np.einsum("ij,ij->i", pts, pts).max()))
     margin = _AFF_RTOL * extent
 
     # Initialisation, from Fig. 2: c is any point of S, and T the single point of
@@ -529,10 +541,12 @@ def ball_with_counts(
             leaving = _leaving_point(frame.coefficients(centre), support, pivot_rule)
             if leaving is None:
                 # c is in conv(T): by Lemma 1 this ball is SEB(S).
-                radius = float(np.linalg.norm(pts[support] - centre, axis=1).max())
+                # Undo the exact power-of-two normalisation, then the shift.
+                radius = float(np.ldexp(np.linalg.norm(pts[support] - centre, axis=1).max(), exponent))
                 if verbose:
                     print(f"[{iteration:4d}] optimal   support={len(support):3d} radius={radius:.12g}")
-                return Ball(radius, centre + shift, np.array(support, dtype=np.intp), iteration, drops, insertions)
+                centre = np.ldexp(centre, exponent) + shift
+                return Ball(radius, centre, np.array(support, dtype=np.intp), iteration, drops, insertions)
             if verbose:
                 print(f"[{iteration:4d}] drop      support={len(support):3d} point={support[leaving]}")
             frame.remove(leaving)
@@ -585,7 +599,7 @@ def ball_with_counts(
                 centre = centre + direction
                 on_hull = True
                 if verbose:
-                    radius = float(np.linalg.norm(pts[support] - centre, axis=1).max())
+                    radius = float(np.ldexp(np.linalg.norm(pts[support] - centre, axis=1).max(), exponent))
                     print(f"[{iteration:4d}] arrive    support={len(support):3d} radius={radius:.12g}")
                 break
 
@@ -598,7 +612,7 @@ def ball_with_counts(
             frame.insert(entering)
             insertions += 1
             if verbose:
-                radius = float(np.linalg.norm(pts[support] - centre, axis=1).max())
+                radius = float(np.ldexp(np.linalg.norm(pts[support] - centre, axis=1).max(), exponent))
                 print(f"[{iteration:4d}] insert    support={len(support):3d} radius={radius:.12g} step={shortest:.6g}")
             break
 

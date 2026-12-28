@@ -68,7 +68,8 @@ the cone program's cost, `high_dimension_table` for the two shipped solvers;
 `experiments/invariance.py` and `experiments/asymptotic.py` are measurements the
 note no longer prints.
 
-Both solvers are written to be scale- and origin-invariant, and for the
+Both solvers are written to be scale- and origin-invariant, and both recentre the
+cloud and rescale it by an exact power of two before iterating. For the
 active-set code the two properties are load-bearing and easy to break:
 it is **scale-invariant** (no tolerance is tied to coordinates of magnitude 1 —
 the affine-rank test runs on edge vectors, the feasibility slack is sized off the
@@ -77,8 +78,9 @@ tolerance, and the centred cloud is rescaled to unit extent by an exact *power o
 two*, which keeps every squared quantity inside the exponent range that squaring
 halves while moving no bits, so representable answers stay bit-exact) and it is **origin-invariant** (it recentres the cloud first,
 and forms squared distances by differencing before squaring). Both are covered by
-tests; see `tests/test_solver.py::test_active_set_handles_tiny_scales` and
-`::test_active_set_far_from_origin` for what regressions look like.
+tests that run against both solvers; see
+`tests/test_solver.py::test_solver_handles_tiny_scales` and
+`::test_solver_is_accurate_far_from_origin` for what regressions look like.
 
 ## Ownership split: locally-owned vs Rhiza-synced
 
