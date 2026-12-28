@@ -1,7 +1,8 @@
-"""Checking the point cloud a solver is handed.
+"""Checking and normalising the point cloud a solver is handed.
 
 Shared by both shipped solvers and owned by neither, so that they refuse the same
-inputs with the same messages without one having to import the other.
+inputs with the same messages, and work in the same coordinates, without one having
+to import the other.
 """
 
 import numpy as np
@@ -41,3 +42,38 @@ def _validate(points: np.ndarray) -> np.ndarray:
         raise ValueError(f"points must be finite: found {bad} NaN or infinite coordinate(s)")  # noqa: TRY003
 
     return array
+
+
+def _normalise(points: np.ndarray) -> tuple[np.ndarray, np.ndarray, int]:
+    """Move a cloud to the origin and scale it to unit extent, exactly.
+
+    Recentring makes every later quantity -- a Gram matrix, a squared distance, a
+    rounding floor -- depend on the *extent* of the cloud rather than on its distance
+    from an arbitrary origin.  Without it, a cloud of extent 1 sitting a million units
+    out gets a rounding floor of the same order as its own radius, and an optimality
+    test then accepts a ball that is visibly too small.
+
+    That fixes the origin but not the magnitude, and both solvers square everything
+    they touch.  Squaring halves the usable exponent range, so a cloud of extent
+    1e-160 -- whose coordinates are ordinary doubles -- has a Gram matrix deep in the
+    subnormals, and past 1e+154 the squares overflow.  The failures are quiet: a radius
+    of zero, or an infinite one.
+
+    So the extent is scaled to order one, by a *power of two*, which is exact in binary
+    floating point: not one bit of the answer moves, and representable answers still
+    come back bit-for-bit.  The extent is measured as a largest coordinate rather than
+    a largest norm to keep the measurement itself in range -- a norm would already have
+    squared.
+
+    Args:
+        points: A validated ``(n, d)`` cloud. Not modified.
+
+    Returns:
+        The triple ``(cloud, shift, exponent)`` with
+        ``points == ldexp(cloud, exponent) + shift`` up to the rounding of the
+        subtraction.  When every point is the same point ``cloud`` is all zeros.
+    """
+    shift: np.ndarray = points.mean(axis=0)
+    centred = points - shift
+    exponent = int(np.frexp(np.abs(centred).max())[1])
+    return np.ldexp(centred, -exponent), shift, exponent

@@ -23,7 +23,7 @@ installing this package pulls in NumPy, SciPy, and nothing else.
 
 import numpy as np
 
-from cvxball._cloud import _validate
+from cvxball._cloud import _normalise, _validate
 from cvxball._frame import _MaintainedFace
 
 # --- Active-set (support-set) method ------------------------------------------
@@ -188,6 +188,61 @@ def _shrink(support: "_RebuiltFace | _MaintainedFace", keep: np.ndarray) -> None
         support.remove(position)
 
 
+def _null_space_step(face: np.ndarray, weights: np.ndarray, null_space: np.ndarray) -> np.ndarray:
+    """Find the descent direction for an affinely dependent support.
+
+    There ``g`` is linear on the null space, so the method follows steepest descent
+    until some weight is driven down to zero.
+
+    Args:
+        face: The ``(m, d)`` array of support points.
+        weights: The ``(m,)`` current weights.
+        null_space: The ``(m, q)`` directions that leave the centre fixed.
+
+    Returns:
+        The ``(m,)`` direction, scaled to a largest entry of one.
+    """
+    centre = face.T @ weights
+    # grad_i = ||x||^2 - ||p_i - x||^2, less the constant ||x||^2: null
+    # directions sum to zero, so dropping it leaves every projection alone
+    # while avoiding the cancellation of ||x||^2 against ||p_i||^2.
+    gradient = -_sq_dist(face, centre)
+    descent: np.ndarray = -(null_space @ (null_space.T @ gradient))
+    # Rescale to a unit-max direction.  The gradient carries units of length^2,
+    # so comparing it against the dimensionless weight tolerance would make the
+    # whole method scale-dependent: on a cloud of extent 1e-20 no component would
+    # ever look binding.  Only the direction matters here -- the step length
+    # cancels any positive factor -- so normalising costs nothing.
+    largest = float(np.abs(descent).max())
+    return descent / largest if largest > 0.0 else descent
+
+
+def _step_to_boundary(weights: np.ndarray, step: np.ndarray) -> tuple[np.ndarray, float]:
+    """Take the longest step along ``step`` that keeps every weight non-negative.
+
+    A step of zero is impossible: the newly freed point always has ``step > 0``, so
+    the support strictly shrinks here and ``g`` strictly decreases.
+
+    Args:
+        weights: The ``(m,)`` current weights.
+        step: The ``(m,)`` direction to move in.
+
+    Returns:
+        The new weights, at least one of them zero, and the step length taken.
+
+    Raises:
+        ValueError: If no weight blocks the step, so the support cannot shrink.
+            Unreachable in exact arithmetic; raising beats propagating a non-finite
+            weight.
+    """
+    binding = step < -_DROP_TOL
+    ratios = np.where(binding, -weights / np.where(binding, step, -1.0), np.inf)
+    alpha = float(ratios.min())
+    if not np.isfinite(alpha):
+        raise ValueError("active-set method stalled: no support point blocks the step")  # noqa: TRY003
+    return np.maximum(weights + alpha * step, 0.0), alpha
+
+
 class _RebuiltFace:
     """The support set, with its subproblem recomputed from the points each time.
 
@@ -305,35 +360,11 @@ def min_circle_active_set(
     pts = _validate(points)
     n = pts.shape[0]
 
-    # Work in coordinates centred on the cloud, undoing the shift on the way out.
-    # Every quantity below -- the subproblem's Gram matrix, the squared distances, the
-    # rounding floor -- is then governed by the *extent* of the cloud rather than by
-    # its distance from an arbitrary origin.  Without this, a cloud of extent 1 sitting
-    # a million units out gets a rounding floor of the same order as its own radius,
-    # and the optimality test below then accepts a ball that is visibly too small.
-    shift = pts.mean(axis=0)
-    pts = pts - shift
-
-    # Recentring fixes the origin but not the magnitude, and this method squares
-    # everything it touches: the Gram matrix, the squared distances, the noise floor.
-    # Squaring halves the usable exponent range, so a cloud of extent 1e-160 -- whose
-    # coordinates are ordinary doubles -- has a Gram matrix of order 1e-320, deep in
-    # the subnormals, and the solve for the circumcentre then overflows to infinity.
-    # The far end fails too, and worse: past 1e+154 the squares saturate and the
-    # method returns a radius of zero rather than raising.
-    #
-    # So normalise the extent to order one.  The factor is a *power of two*, which
-    # makes the rescaling exact in binary floating point: not one bit of the answer
-    # moves, so the method keeps returning representable answers bit-for-bit (see the
-    # example above), and the whole iteration runs where doubles are well behaved.
-    # Measuring the extent as a largest coordinate rather than a largest norm is what
-    # keeps the measurement itself in range -- a norm would already have squared.
-    largest = float(np.abs(pts).max())
-    if largest == 0.0:
+    # Work in centred coordinates of unit extent, undoing both on the way out.
+    pts, shift, exponent = _normalise(pts)
+    if not pts.any():
         # Every point is the same point, so the ball is that point with radius zero.
         return 0.0, shift
-    exponent = int(np.frexp(largest)[1])
-    pts = np.ldexp(pts, -exponent)
 
     sq_norms: np.ndarray = np.einsum("ij,ij->i", pts, pts)
 
@@ -357,21 +388,7 @@ def min_circle_active_set(
         null_space = support.null_space()
 
         if null_space.size:
-            # Affinely dependent support: g is linear on the null space, so follow
-            # steepest descent there until some weight is driven down to zero.
-            centre = face.T @ weights
-            # grad_i = ||x||^2 - ||p_i - x||^2, less the constant ||x||^2: null
-            # directions sum to zero, so dropping it leaves every projection alone
-            # while avoiding the cancellation of ||x||^2 against ||p_i||^2.
-            gradient = -_sq_dist(face, centre)
-            descent = -(null_space @ (null_space.T @ gradient))
-            # Rescale to a unit-max direction.  The gradient carries units of length^2,
-            # so comparing it against the dimensionless weight tolerance below would
-            # make the whole method scale-dependent: on a cloud of extent 1e-20 no
-            # component would ever look binding.  Only the direction matters here --
-            # `alpha` cancels any positive factor -- so normalising costs nothing.
-            largest = float(np.abs(descent).max())
-            step = descent / largest if largest > 0.0 else descent
+            step = _null_space_step(face, weights, null_space)
         else:
             target = support.circumcentre_weights()
             if target.min() >= -_DROP_TOL:
@@ -399,18 +416,7 @@ def min_circle_active_set(
 
             step = target - weights
 
-        # Longest step along `step` that keeps every weight non-negative.  A step
-        # of zero is impossible: the newly freed point always has step > 0, so the
-        # support strictly shrinks here and `g` strictly decreases.
-        binding = step < -_DROP_TOL
-        ratios = np.where(binding, -weights / np.where(binding, step, -1.0), np.inf)
-        alpha = float(ratios.min())
-        if not np.isfinite(alpha):
-            # Nothing blocks the step, so the support cannot shrink.  Unreachable in
-            # exact arithmetic; bail out rather than propagate a non-finite weight.
-            raise ValueError("active-set method stalled: no support point blocks the step")  # noqa: TRY003
-        weights = np.maximum(weights + alpha * step, 0.0)
-
+        weights, alpha = _step_to_boundary(weights, step)
         keep = weights > _DROP_TOL
         _shrink(support, keep)
         weights = weights[keep]
