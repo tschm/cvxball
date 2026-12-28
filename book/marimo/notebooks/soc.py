@@ -2,6 +2,7 @@
 # dependencies = [
 #     "marimo==0.18.4",
 #     "matplotlib",
+#     "clarabel",
 #     "cvxball"
 # ]
 #
@@ -22,12 +23,18 @@ app = marimo.App()
 
 with app.setup:
     import random
+    import sys
+    from pathlib import Path
 
     import matplotlib.patches as mpatches
     import matplotlib.pyplot as plt
     import numpy as np
 
-    from cvxball.solver import min_circle_clarabel
+    # The cone program is a reference implementation in `experiments/`, which is not
+    # installed with the package, so it is imported from the repository root.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+
+    from experiments.clarabel_ball import min_circle_clarabel
 
 
 @app.cell
