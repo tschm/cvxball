@@ -198,8 +198,7 @@ def dimension_sweep() -> None:
 def active_set_steps(points: np.ndarray) -> tuple[int, int]:
     """Count the active-set method's iterations, and the size of its final support.
 
-    The solver returns ``(radius, centre)`` and nothing else -- the weights are its
-    certificate, not its instrumentation -- so the count is read off its ``verbose``
+    The solver returns ``(radius, centre)`` and nothing else, so the count is read off its ``verbose``
     trace, which prints one line per iteration. That costs a second solve, which is
     why this is a separate call rather than folded into the timed one: printing
     inside the loop would land in the wall clock it is reported beside.

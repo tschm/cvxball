@@ -60,8 +60,8 @@ ball = ball_with_counts(points)  # .support, .iterations, .drops, .insertions
 **Which to call.** Either: they agree on the ball and on the support set, and on
 Gaussian clouds from $d = 1000$ to $d = 16000$ they are within a factor of 1.1 to
 1.6 in time. The active-set method is the default because it is the faster of the
-two on every cloud measured, and because its weights are a certificate the caller
-can check in one pass. Reach for the pivoting method when a *feasible* ball
+two on every cloud measured, and because it solves afresh for the centre of its
+final support, so an exactly representable answer comes back bit-for-bit. Reach for the pivoting method when a *feasible* ball
 matters before convergence: its iterates enclose the cloud and its radius falls
 monotonically to the answer, where the active-set radius rises to the answer from
 below and its ball encloses nothing until the final iteration.

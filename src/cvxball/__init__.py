@@ -10,8 +10,8 @@ The two solvers answer the same question and agree on the answer, arriving from
 opposite sides: :func:`cvxball.min_circle_active_set` ascends the dual and holds
 no enclosing ball until it terminates, while :func:`cvxball.min_circle_fgk`
 deflates an enclosing ball and is feasible throughout. The first is the default --
-faster on every row of ``experiments/bench_seb.py``, and it returns the dual
-weights as a certificate; :func:`cvxball.fischer_gaertner_kutz.ball_with_counts`
+faster on every row of ``experiments/bench_seb.py``, and exact to the last bit where
+the answer is representable; :func:`cvxball.fischer_gaertner_kutz.ball_with_counts`
 is the second one's fuller signature, reporting the support set and the pivot
 counts alongside the ball.
 

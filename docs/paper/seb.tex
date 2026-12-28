@@ -457,8 +457,9 @@ Proposition~\ref{prop:duality} its radius is a lower bound throughout. In exchan
 the dual method finishes with the weights, which are the conic dual
 of~\eqref{eq:primal} after one rescaling: $z_i=u_i(1,\,-(p_i-x)/R)$ lies in
 $\mathcal{Q}^{d+1}$, is tight exactly on the support, and pairs with the slack
-$s_i=(R,\,p_i-x)$ to give $s_i\T z_i=0$. A caller can verify optimality
-from~\eqref{eq:kkt} in one pass over the data, without re-solving. It is also the
+$s_i=(R,\,p_i-x)$ to give $s_i\T z_i=0$. Given them, optimality can be
+verified from~\eqref{eq:kkt} in one pass over the data, without re-solving; the
+shipped function uses that test to stop and returns only the ball. It is also the
 faster of the two on every cloud measured, which is why \texttt{cvxball} makes it
 the default.
 
