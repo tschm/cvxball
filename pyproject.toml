@@ -77,10 +77,10 @@ packages = ["src/cvxball"]
 # leading "v" by default and accepts tags with or without it, so both this repo's older
 # bare tags (0.1.0, 0.2.0) and the vX.Y.Z tags rhiza cuts resolve the same way.
 #
-# NOTE the version this currently derives is *lower* than the 1.0.2 that used to be
-# written here: the newest tag in this repo is 0.2.0, so an off-tag build reads
-# 0.2.1.devN+g<sha>. That was accepted deliberately -- cvxball is not published to PyPI,
-# so nothing depends on the ordering, and the next real release tag reconciles it.
+# NOTE the derived version is *lower* than the 1.0.2 that used to be written here: the
+# tags are in the 0.2 series, and an off-tag build reads as a .devN of the next patch
+# release. That was accepted deliberately -- cvxball is not published to PyPI, so
+# nothing depends on the ordering.
 #
 # This makes the build history-dependent: a shallow clone that cannot see the tag does
 # not fail, it silently builds 0.1.dev1+g<sha>. Every checkout in rhiza_release.yml uses
